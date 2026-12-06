@@ -16,6 +16,12 @@ public sealed record UpdateInfo(Version Version, string PageUrl, string? Install
 /// </summary>
 public static class UpdateChecker
 {
+#if LUNA_TEST
+    public static readonly bool IsTestBuild = true;
+#else
+    public static readonly bool IsTestBuild = false;
+#endif
+
     private const string LatestReleaseApi = "https://api.github.com/repos/Lun-Astra/LunaDrome/releases/latest";
 
     // ApplicationDisplayVersion from the csproj, embedded as AssemblyMetadata("AppVersion").
@@ -48,6 +54,10 @@ public static class UpdateChecker
     /// <summary>Update = newer release (null if up to date); Error = why the check failed.</summary>
     public static async Task<(UpdateInfo? Update, string? Error)> CheckWithErrorAsync()
     {
+        // The updater would install the regular LunaDrome, not the test build; a test build is
+        // replaced by downloading the next LunaDrome-Test setup by hand.
+        if (IsTestBuild)
+            return (null, "the test build doesn't update itself - download the newest LunaDrome-Test setup");
         try
         {
             // A build without a version stamped in (0.0.0) can't be compared meaningfully.

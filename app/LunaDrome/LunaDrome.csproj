@@ -35,6 +35,10 @@
     <ApplicationIcon>Assets\lunadrome.ico</ApplicationIcon>
     <!-- The Debug (test) build gets the orange variant, so it can't be mistaken for the installed app. -->
     <ApplicationIcon Condition="'$(Configuration)' == 'Debug'">Assets\lunadrome-test.ico</ApplicationIcon>
+    <!-- Test flavor (-p:LunaTest=true): an optimized build of the test identity that installs beside
+         the real app (LunaDrome-Test.exe, own installer/folder/instance lock, no auto-updates). -->
+    <ApplicationIcon Condition="'$(LunaTest)' == 'true'">Assets\lunadrome-test.ico</ApplicationIcon>
+    <DefineConstants Condition="'$(LunaTest)' == 'true'">$(DefineConstants);LUNA_TEST</DefineConstants>
 
     <!-- Services/SmtcMediaControls.cs calls the WinRT media-flyout COM interfaces through raw vtables. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
