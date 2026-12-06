@@ -903,7 +903,6 @@ public sealed partial class MainPage : Page
                 _ = LoadHomeAsync();
                 break;
             case "Artists":
-                ArtistsList.SelectedItem = null;
                 ShowPage(ArtistsPage, () => Reselect(NavArtists));
                 break;
             case "Albums":
@@ -1091,37 +1090,6 @@ public sealed partial class MainPage : Page
 
     // ================= Albums =================
 
-    private async Task LoadAllAlbumsAsync()
-    {
-        try
-        {
-            _allAlbumsRaw = await _client.GetAlbumListAsync("alphabeticalByName", 500);
-            foreach (var album in _allAlbumsRaw)
-                album.CoverArtUrl = _client.GetCoverArtUrl(album.Id, 240);
-            RefreshAllAlbums();
-        }
-        catch (Exception ex)
-        {
-            _albumsPageLoaded = false;
-            await ShowErrorAsync($"Failed to load albums: {ex.Message}");
-        }
-    }
-
-    private void AllAlbumsSearchBox_TextChanged(object sender, TextChangedEventArgs e) => RefreshAllAlbums();
-
-    private void RefreshAllAlbums()
-    {
-        if (AllAlbumsSearchBox == null)
-            return;
-
-        var q = AllAlbumsSearchBox.Text.Trim();
-        AllAlbumsList.ItemsSource = string.IsNullOrEmpty(q)
-            ? _allAlbumsRaw
-            : _allAlbumsRaw.Where(a =>
-                a.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                a.ArtistName.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
-    }
-
     // Clicking the art area plays (the hover overlay covers it); anywhere else on the card opens.
     private async void AlbumCard_Tapped(object sender, TappedRoutedEventArgs e)
     {
@@ -1212,25 +1180,6 @@ public sealed partial class MainPage : Page
     }
 
     // ================= Artists =================
-
-    private void ArtistSearchBox_TextChanged(object sender, TextChangedEventArgs e) => RefreshArtists();
-
-    private void RefreshArtists()
-    {
-        if (ArtistSearchBox == null)
-            return;
-
-        var q = ArtistSearchBox.Text.Trim();
-        ArtistsList.ItemsSource = string.IsNullOrEmpty(q)
-            ? _artistsRaw
-            : _artistsRaw.Where(a => a.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
-    }
-
-    private async void ArtistsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (ArtistsList.SelectedItem is Artist artist)
-            await NavigateToArtistAsync(artist.Id, artist.Name);
-    }
 
     private int _artistLoadToken;
 

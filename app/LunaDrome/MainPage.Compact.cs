@@ -106,8 +106,9 @@ public sealed partial class MainPage
             compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         StatsPageContent.Margin = DownloadsList.Margin = AllGenresList.Margin =
             compact ? new Thickness(0, 0, 0, 16) : new Thickness(0, 0, 16, 16);
-        foreach (var layout in new[] { SearchArtistsLayout, SearchAlbumsLayout, YtAlbumsLayout, ArtistAlbumsLayout, ArtistRemoteAlbumsLayout, AllAlbumsLayout, GenreAlbumsLayout })
+        foreach (var layout in new[] { SearchArtistsLayout, SearchAlbumsLayout, YtAlbumsLayout, ArtistAlbumsLayout, ArtistRemoteAlbumsLayout, AllAlbumsLayout, GenreAlbumsLayout, ArtistsLayout })
             layout.ItemsJustification = compact ? UniformGridLayoutItemsJustification.Center : UniformGridLayoutItemsJustification.Start;
+        ArtistSearchBox.Width = AllAlbumsSearchBox.Width = compact ? 130 : 220;
         AlbumHeaderGrid.Height = compact ? 190 : 290;
         AlbumHeaderInner.Margin = compact ? new Thickness(14, 0, 14, 14) : new Thickness(32, 0, 28, 32);
         AlbumHeaderArtBox.Width = AlbumHeaderArtBox.Height = compact ? 120 : 200;

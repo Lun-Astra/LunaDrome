@@ -843,3 +843,11 @@ Luna is hopping off for the night. Current state of the app, for picking this ba
 
 ### Artist / album pages filled in — 2026-12-06 (dev)
 - Luna: "artist page / album page still look blank and missing any play functionality like tracks" (most of the library is one-song albums: an artist page showed only covers, an album page one row). Artist page: "Songs" (was Popular) = every song by the artist (lead or guest) from `_librarySongs`, most played then newest, 10 (6 on phones) + "Show all N songs", Play all / Shuffle, rows tap-to-play (HomeTrackRowTemplate); "Fans also like" = lead artists of getSimilarSongs2(artist) as round pictures. Album page: search box only with >8 tracks; under "More by": "Songs like this" (similar to the most played / first song, Play all) and "More in <genre>" (other artists' albums of that genre).
+
+## Artists / Albums browse pages (2026-12-06)
+Luna's "artist page / album page look blank" meant the browse pages (plain name list, bare grid).
+MainPage.Browse.cs: header (YOUR LIBRARY, title, counts, Shuffle = songs of what's shown), sort chips
+(StoreChip) + Filter box. Artists: grid of round pictures (ArtistCardTemplate, getArtists coverArt),
+hover play = artist radio, right-click menu; sorts A–Z / Most albums / Favorites / Random.
+Albums: whole library via GetAllAlbumsAsync (paged 500, was capped at 500); sorts A–Z, Recently added,
+Most played, Recently played, Release year (local), Favorites (starred), Random.

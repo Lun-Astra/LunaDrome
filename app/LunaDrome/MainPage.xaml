@@ -152,6 +152,35 @@
       </StackPanel>
     </DataTemplate>
 
+    <!-- Artists page: round photo with a play-radio button on hover, name, album count. -->
+    <DataTemplate x:Key="ArtistCardTemplate">
+      <StackPanel Width="150" Margin="5,8" Background="Transparent" Tag="{Binding}" Tapped="ArtistCard_Tapped"
+                  RightTapped="ArtistCard_RightTapped" controls:Motion.HoverScale="1.035" controls:Motion.PressScale="True">
+        <Grid Width="130" Height="130" HorizontalAlignment="Center">
+          <Border CornerRadius="65" Background="{StaticResource RaisedBrush}">
+            <TextBlock Text="{Binding Initial}" FontSize="40" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <Border CornerRadius="65">
+            <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <Border CornerRadius="65" Background="#66000000" controls:Motion.HoverFade="True">
+            <Border Width="42" Height="42" CornerRadius="21" Background="{StaticResource AccentBrush}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Tag="{Binding}" Tapped="ArtistCardPlay_Tapped" controls:Motion.HoverScale="1.08"
+                    ToolTipService.ToolTip="Artist radio">
+              <Polygon Points="0,0 13,8 0,16" Fill="{StaticResource OnAccentBrush}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="3,0,0,0"/>
+            </Border>
+          </Border>
+        </Grid>
+        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" MaxWidth="140" Height="18"/>
+        <TextBlock Text="{Binding AlbumSummary}" FontSize="11" Margin="0,2,0,0" HorizontalAlignment="Center"
+                   Foreground="{StaticResource TextSecondaryBrush}" Height="16"/>
+      </StackPanel>
+    </DataTemplate>
+
     <!-- Search results: artist as a round photo + name. -->
     <DataTemplate x:Key="SearchArtistTemplate">
       <StackPanel Width="120" Margin="5,8" Background="Transparent" Tag="{Binding}" Tapped="SearchArtist_Tapped"
@@ -1601,23 +1630,54 @@
               </StackPanel>
             </ScrollViewer>
 
-            <!-- Artists -->
+            <!-- Artists: header (count, Shuffle), sort chips + filter, grid of round artist pictures. -->
             <Grid x:Name="ArtistsPage" Visibility="Collapsed">
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
               </Grid.RowDefinitions>
-              <Grid Grid.Row="0" Margin="0,0,0,10">
+              <Grid Grid.Row="0" Margin="2,0,16,14" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto"/>
                   <ColumnDefinition Width="*"/>
-                  <ColumnDefinition Width="220"/>
+                  <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="ARTISTS" Style="{StaticResource SectionHeaderStyle}" Margin="2,0,10,0"/>
-                <TextBox x:Name="ArtistSearchBox" Grid.Column="2" PlaceholderText="Search" TextChanged="ArtistSearchBox_TextChanged"/>
+                <StackPanel VerticalAlignment="Bottom">
+                  <TextBlock Text="YOUR LIBRARY" Style="{StaticResource SectionHeaderStyle}"/>
+                  <TextBlock Text="Artists" FontSize="28" FontWeight="Bold" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="ArtistsSummaryText" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Button Grid.Column="1" Style="{StaticResource PillButtonStyle}" Click="ArtistsShuffle_Click" VerticalAlignment="Bottom"
+                        ToolTipService.ToolTip="Play songs from your whole library in random order">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Width="15" Height="12" Stretch="Uniform" Stroke="{StaticResource OnAccentBrush}" StrokeThickness="1.7"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"
+                          Data="M1,4 L6,4 L15,13 M11,13 L15,13 L15,9 M1,12 L6,12 L15,3 M11,3 L15,3 L15,7"/>
+                    <TextBlock Text="Shuffle" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource OnAccentBrush}"/>
+                  </StackPanel>
+                </Button>
               </Grid>
-              <ListView Grid.Row="1" x:Name="ArtistsList" DisplayMemberPath="Name" SelectionMode="Single"
-                        SelectionChanged="ArtistsList_SelectionChanged"/>
+              <Grid Grid.Row="1" Margin="2,0,16,12" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                  <StackPanel x:Name="ArtistsSortChips" Orientation="Horizontal" Spacing="8"/>
+                </ScrollViewer>
+                <TextBox x:Name="ArtistSearchBox" Grid.Column="1" Width="220" PlaceholderText="Filter" VerticalAlignment="Center" TextChanged="ArtistSearchBox_TextChanged"/>
+              </Grid>
+              <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" controls:WheelScroll.Enabled="True">
+                <StackPanel>
+                  <muxc:ItemsRepeater x:Name="ArtistsList" controls:Motion.EnterStagger="True" ItemTemplate="{StaticResource ArtistCardTemplate}">
+                    <muxc:ItemsRepeater.Layout>
+                      <muxc:UniformGridLayout x:Name="ArtistsLayout" MinItemWidth="160" MinItemHeight="196" ItemsStretch="None"
+                                              MinColumnSpacing="0" MinRowSpacing="0"/>
+                    </muxc:ItemsRepeater.Layout>
+                  </muxc:ItemsRepeater>
+                  <TextBlock x:Name="ArtistsEmptyText" Visibility="Collapsed" Margin="4,20,0,0" Foreground="{StaticResource TextSecondaryBrush}"/>
+                </StackPanel>
+              </ScrollViewer>
             </Grid>
 
             <!-- Artist detail (Feishin's artist page): blurred-art header with the cover, an
@@ -1959,28 +2019,53 @@
               </StackPanel>
             </ScrollViewer>
 
-            <!-- Albums -->
+            <!-- Albums: header (count, Shuffle), sort chips + filter, the album grid. -->
             <Grid x:Name="AlbumsPage" Visibility="Collapsed">
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
               </Grid.RowDefinitions>
-              <Grid Grid.Row="0" Margin="0,0,0,10">
+              <Grid Grid.Row="0" Margin="2,0,16,14" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto"/>
                   <ColumnDefinition Width="*"/>
-                  <ColumnDefinition Width="220"/>
+                  <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="ALL ALBUMS" Style="{StaticResource SectionHeaderStyle}" Margin="2,0,10,0"/>
-                <TextBox x:Name="AllAlbumsSearchBox" Grid.Column="2" PlaceholderText="Search" TextChanged="AllAlbumsSearchBox_TextChanged"/>
+                <StackPanel VerticalAlignment="Bottom">
+                  <TextBlock Text="YOUR LIBRARY" Style="{StaticResource SectionHeaderStyle}"/>
+                  <TextBlock Text="Albums" FontSize="28" FontWeight="Bold" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="AlbumsSummaryText" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Button Grid.Column="1" Style="{StaticResource PillButtonStyle}" Click="AlbumsShuffle_Click" VerticalAlignment="Bottom"
+                        ToolTipService.ToolTip="Play random albums' songs in random order">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Width="15" Height="12" Stretch="Uniform" Stroke="{StaticResource OnAccentBrush}" StrokeThickness="1.7"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"
+                          Data="M1,4 L6,4 L15,13 M11,13 L15,13 L15,9 M1,12 L6,12 L15,3 M11,3 L15,3 L15,7"/>
+                    <TextBlock Text="Shuffle" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource OnAccentBrush}"/>
+                  </StackPanel>
+                </Button>
               </Grid>
-              <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" controls:WheelScroll.Enabled="True">
-                <muxc:ItemsRepeater x:Name="AllAlbumsList" controls:Motion.EnterStagger="True" ItemTemplate="{StaticResource LargeAlbumCardTemplate}">
-                  <muxc:ItemsRepeater.Layout>
-                    <muxc:UniformGridLayout x:Name="AllAlbumsLayout" MinItemWidth="162" MinItemHeight="224" ItemsStretch="None"
-                                            MinColumnSpacing="0" MinRowSpacing="0"/>
-                  </muxc:ItemsRepeater.Layout>
-                </muxc:ItemsRepeater>
+              <Grid Grid.Row="1" Margin="2,0,16,12" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                  <StackPanel x:Name="AlbumsSortChips" Orientation="Horizontal" Spacing="8"/>
+                </ScrollViewer>
+                <TextBox x:Name="AllAlbumsSearchBox" Grid.Column="1" Width="220" PlaceholderText="Filter" VerticalAlignment="Center" TextChanged="AllAlbumsSearchBox_TextChanged"/>
+              </Grid>
+              <ScrollViewer x:Name="AllAlbumsScroller" Grid.Row="2" VerticalScrollBarVisibility="Auto" controls:WheelScroll.Enabled="True">
+                <StackPanel>
+                  <muxc:ItemsRepeater x:Name="AllAlbumsList" controls:Motion.EnterStagger="True" ItemTemplate="{StaticResource LargeAlbumCardTemplate}">
+                    <muxc:ItemsRepeater.Layout>
+                      <muxc:UniformGridLayout x:Name="AllAlbumsLayout" MinItemWidth="162" MinItemHeight="224" ItemsStretch="None"
+                                              MinColumnSpacing="0" MinRowSpacing="0"/>
+                    </muxc:ItemsRepeater.Layout>
+                  </muxc:ItemsRepeater>
+                  <TextBlock x:Name="AllAlbumsEmptyText" Visibility="Collapsed" Margin="4,20,0,0" Foreground="{StaticResource TextSecondaryBrush}"/>
+                </StackPanel>
               </ScrollViewer>
             </Grid>
 
