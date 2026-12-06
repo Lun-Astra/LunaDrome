@@ -82,11 +82,12 @@ public static class ImageRetry
     public static ImageBrush Brush(string url, Stretch stretch = Stretch.UniformToFill)
     {
         var brush = new ImageBrush { Stretch = stretch };
-        _ = LoadBrushAsync(brush, url);
+        // A brush that isn't drawn yet may have no DispatcherQueue; this is called on the UI thread.
+        _ = LoadBrushAsync(brush, url, Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread());
         return brush;
     }
 
-    private static async Task LoadBrushAsync(ImageBrush brush, string url)
+    private static async Task LoadBrushAsync(ImageBrush brush, string url, Microsoft.UI.Dispatching.DispatcherQueue? ui)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
@@ -96,7 +97,7 @@ public static class ImageRetry
         var bytes = await GetBytesAsync(url);
         if (bytes == null)
             return;
-        await RunOnUiAsync(brush.DispatcherQueue, async () =>
+        await RunOnUiAsync(ui ?? brush.DispatcherQueue, async () =>
         {
             try
             {

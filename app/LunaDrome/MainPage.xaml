@@ -1377,7 +1377,7 @@
                   </Grid.ColumnDefinitions>
                   <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Customize Home" FontSize="18" FontWeight="Bold"/>
-                    <TextBlock Text="Drag widgets to move them (or use ↑ ↓), make them half or full width, change their settings or remove them."
+                    <TextBlock Text="Drag widgets to move them, drag their side edges to make them half or full width (two halves sit side by side), change their settings or remove them."
                                FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"/>
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">

@@ -18,7 +18,8 @@ namespace LunaDrome;
 // on the board once); the rest are built here and can be added more than once.
 // Customize (top right of Home) puts a bar on every widget: move up/down, half/full width,
 // settings, remove - and "+ Add widgets" opens the Store (MainPage.Store.cs). While customizing,
-// a widget can also be dragged anywhere on its frame and dropped on another (MainPage.WidgetDrag.cs).
+// a widget can also be dragged anywhere on its frame and dropped on another, and resized by
+// dragging its left or right edge - it snaps to half or full width (MainPage.WidgetDrag.cs).
 public sealed partial class MainPage
 {
     private sealed record WidgetDef(string Type, string Name, string Description, string Category, string Icon,
@@ -238,6 +239,11 @@ public sealed partial class MainPage
         Grid.SetRow(holder, 1);
         frame.Children.Add(holder);
         MakeDraggable(frame, widget);
+        if (!IsCompact)
+        {
+            frame.Children.Add(ResizeHandle(frame, widget, -1));
+            frame.Children.Add(ResizeHandle(frame, widget, 1));
+        }
         return frame;
     }
 
@@ -321,7 +327,7 @@ public sealed partial class MainPage
         _homeEditing = editing;
         RenderHomeBoard();
         if (editing)
-            ShowToast("Drag widgets to move them, resize or remove them - Done when you're happy");
+            ShowToast("Drag widgets to move them, drag their edges to resize them - Done when you're happy");
     }
 
     /// <summary>Adds a widget from the Store to the end of the board (or asks its settings first).</summary>

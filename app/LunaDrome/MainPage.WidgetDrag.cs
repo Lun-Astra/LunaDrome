@@ -12,6 +12,9 @@ namespace LunaDrome;
 // follows the pointer, the target gets an accent bar on the side it will land, and Home scrolls
 // when the pointer nears its top or bottom edge. Done with pointer events (not system drag and
 // drop) so it works the same with a mouse and a finger on every platform.
+// Resizing: each frame has a grip on its left and right edge. Dragging one shows an outline of the
+// new width with "Half width" / "Full width" in it; on release the widget snaps to whichever it's
+// closest to (below 75% of Home's width = half). Two half widgets next to each other share a row.
 public sealed partial class MainPage
 {
     private readonly List<(Grid Frame, HomeWidget Widget)> _editFrames = new();
@@ -190,5 +193,125 @@ public sealed partial class MainPage
         var index = board.IndexOf(t.Widget);
         board.Insert(t.After ? index + 1 : index, widget);
         SaveBoard();
+    }
+
+    // ---- Resizing ----
+
+    private bool _resizing;
+    private double _resizeStartX, _resizeStartWidth;
+    private Microsoft.UI.Xaml.Controls.Primitives.Popup? _resizeGhost;
+
+    /// <param name="side">-1 = the left edge (dragging left grows), 1 = the right edge.</param>
+    private FrameworkElement ResizeHandle(Grid frame, HomeWidget widget, int side)
+    {
+        var grip = new Border
+        {
+            Width = 6, Height = 44, CornerRadius = new CornerRadius(3), Background = Res("AccentBrush"),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+        };
+        var handle = new Border
+        {
+            Width = 18, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), Child = grip,
+            HorizontalAlignment = side < 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+            Margin = new Thickness(side < 0 ? -9 : 0, 0, side < 0 ? 0 : -9, 0),
+        };
+        Grid.SetRowSpan(handle, 2);
+        ToolTipService.SetToolTip(handle, "Drag to resize (snaps to half or full width)");
+        Motion.SetCursor(handle, Microsoft.UI.Input.InputSystemCursorShape.SizeWestEast);
+        handle.ManipulationMode = ManipulationModes.TranslateX | ManipulationModes.TranslateY;
+
+        handle.PointerPressed += (_, e) =>
+        {
+            if (_dragFrame != null || _resizing)
+                return;
+            _resizing = true;
+            _resizeStartX = e.GetCurrentPoint(HomeBoard).Position.X;
+            _resizeStartWidth = frame.ActualWidth;
+            handle.CapturePointer(e.Pointer);
+            ShowResizeGhost(frame, side, _resizeStartWidth);
+            e.Handled = true;   // not a move of the whole widget
+        };
+        handle.PointerMoved += (_, e) =>
+        {
+            if (!_resizing)
+                return;
+            var dx = e.GetCurrentPoint(HomeBoard).Position.X - _resizeStartX;
+            ShowResizeGhost(frame, side, _resizeStartWidth + side * dx);
+            e.Handled = true;
+        };
+        void Finish()
+        {
+            if (!_resizing)
+                return;
+            _resizing = false;
+            var width = _resizeGhost?.Child is FrameworkElement ghost ? ghost.Width : _resizeStartWidth;
+            HideResizeGhost();
+            var half = width < FullWidgetWidth * 0.75;
+            if (half != widget.Half)
+            {
+                widget.Half = half;
+                SaveBoard();
+            }
+        }
+        handle.PointerReleased += (_, e) =>
+        {
+            handle.ReleasePointerCapture(e.Pointer);
+            Finish();
+            e.Handled = true;
+        };
+        handle.PointerCaptureLost += (_, _) => Finish();
+        return handle;
+    }
+
+    // A frame's width at full width (its 16px right margin is the gap to the scrollbar).
+    private double FullWidgetWidth => Math.Max(1, HomeBoard.ActualWidth - 16);
+
+    // The outline floats in a popup so it isn't clipped by a half-width column.
+    private void ShowResizeGhost(Grid frame, int side, double width)
+    {
+        var full = FullWidgetWidth;
+        width = Math.Clamp(width, full * 0.3, full);
+        var origin = frame.TransformToVisual(null).TransformPoint(new Point(0, 0));
+        // Left edge dragged: the right edge stays put.
+        var left = side < 0 ? origin.X + frame.ActualWidth - width : origin.X;
+        var boardLeft = HomeBoard.TransformToVisual(null).TransformPoint(new Point(0, 0)).X;
+        left = Math.Max(boardLeft, left);
+        var half = width < full * 0.75;
+
+        if (_resizeGhost == null)
+        {
+            var label = new TextBlock
+            {
+                FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = Res("OnAccentBrush"),
+            };
+            var chip = new Border
+            {
+                Background = Res("AccentBrush"), CornerRadius = new CornerRadius(14), Padding = new Thickness(14, 6, 14, 6),
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = label,
+            };
+            _resizeGhost = new Microsoft.UI.Xaml.Controls.Primitives.Popup
+            {
+                XamlRoot = XamlRoot, IsHitTestVisible = false,
+                Child = new Border
+                {
+                    CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(2), BorderBrush = Res("AccentBrush"),
+                    Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x33, 0x80, 0x80, 0x80)), Child = chip, IsHitTestVisible = false,
+                },
+            };
+            _resizeGhost.IsOpen = true;
+        }
+        var ghost = (Border)_resizeGhost.Child;
+        ghost.Width = width;
+        ghost.Height = frame.ActualHeight;
+        ((TextBlock)((Border)ghost.Child).Child).Text = half ? "Half width" : "Full width";
+        _resizeGhost.HorizontalOffset = left;
+        _resizeGhost.VerticalOffset = origin.Y;
+    }
+
+    private void HideResizeGhost()
+    {
+        if (_resizeGhost != null)
+            _resizeGhost.IsOpen = false;
+        _resizeGhost = null;
     }
 }
