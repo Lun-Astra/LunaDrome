@@ -232,12 +232,13 @@ public static class Motion
         typeof(UIElement).GetProperty("ProtectedCursor",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
-    public static void SetHandCursor(UIElement element)
+    public static void SetHandCursor(UIElement element) => SetCursor(element, Microsoft.UI.Input.InputSystemCursorShape.Hand);
+
+    public static void SetCursor(UIElement element, Microsoft.UI.Input.InputSystemCursorShape shape)
     {
         try
         {
-            ProtectedCursorProperty?.SetValue(element,
-                Microsoft.UI.Input.InputSystemCursor.Create(Microsoft.UI.Input.InputSystemCursorShape.Hand));
+            ProtectedCursorProperty?.SetValue(element, Microsoft.UI.Input.InputSystemCursor.Create(shape));
         }
         catch { /* cursor is cosmetic */ }
     }
