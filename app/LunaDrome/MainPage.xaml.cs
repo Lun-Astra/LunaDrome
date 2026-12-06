@@ -701,7 +701,7 @@ public sealed partial class MainPage : Page
         AutoLibrary.PageClient = null;
 #endif
 
-        _player.Pause();
+        PausePlayer(_player);
         SetPlaying(false);
         _loadedEntry = null;
         _pendingSeek = TimeSpan.Zero;
@@ -2562,7 +2562,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        _player.Pause();
+        PausePlayer(_player);
         SetPlaying(false);
         _loadedEntry = null;
         _pendingSeek = TimeSpan.Zero;
@@ -3325,8 +3325,20 @@ public sealed partial class MainPage : Page
         SetPlaying(true);
     }
 
+    /// <summary>A real pause on desktop (VLC's own Pause() toggles; see VlcAudioOutput.TryPause).</summary>
+    private static void PausePlayer(Windows.Media.Playback.MediaPlayer player)
+    {
+        if (!VlcAudioOutput.TryPause(player))
+            player.Pause();
+    }
+
+    // When the user paused or stopped; SyncWithPlayerState pauses again instead of showing
+    // "playing" when the player still plays shortly after.
+    private DateTime _userPausedAt;
+
     private void Pause()
     {
+        _userPausedAt = DateTime.UtcNow;
         _playbackGeneration++;
         FinishCrossfade();
         if (JamOwnsPlayback)
@@ -3334,7 +3346,7 @@ public sealed partial class MainPage : Page
             JamPause();
             return;
         }
-        _player.Pause();
+        PausePlayer(_player);
         SetPlaying(false);
     }
 
@@ -3342,6 +3354,7 @@ public sealed partial class MainPage : Page
 
     private void Stop()
     {
+        _userPausedAt = DateTime.UtcNow;
         _playbackGeneration++;
         FinishCrossfade();
         if (JamOwnsPlayback)
@@ -3349,7 +3362,7 @@ public sealed partial class MainPage : Page
             JamPause();
             return;
         }
-        _player.Pause();
+        PausePlayer(_player);
         _player.PlaybackSession.Position = TimeSpan.Zero;
         SetPlaying(false);
     }
@@ -3550,6 +3563,12 @@ public sealed partial class MainPage : Page
                 Log("player recovered after a reported failure - clearing the error");
                 _showingPlaybackError = false;
                 ArtistLinks.Fill(NowPlayingSubText, _current.Song);
+            }
+            if (!_isPlaying && DateTime.UtcNow - _userPausedAt < TimeSpan.FromSeconds(5))
+            {
+                Log("player still playing after a pause - pausing it again");
+                PausePlayer(_player);
+                return;
             }
             if (!_isPlaying)
             {
