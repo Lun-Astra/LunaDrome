@@ -851,3 +851,9 @@ MainPage.Browse.cs: header (YOUR LIBRARY, title, counts, Shuffle = songs of what
 hover play = artist radio, right-click menu; sorts A–Z / Most albums / Favorites / Random.
 Albums: whole library via GetAllAlbumsAsync (paged 500, was capped at 500); sorts A–Z, Recently added,
 Most played, Recently played, Release year (local), Favorites (starred), Random.
+
+## Covers through our own HttpClient (2026-12-06)
+Luna (Windows): Last Played still had 9 of 13 covers empty; server serves 300 parallel covers fine.
+Controls/ImageRetry.cs now takes over every http(s) BitmapImage (Source property callback):
+UriSource=null, download via shared HttpClient (6 parallel, 4 tries, 0.7/1.4/2.1 s pauses, no
+retry on 4xx except 429), 32 MB LRU by URL, then SetSourceAsync on the same bitmap (binding kept).
