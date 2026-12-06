@@ -1154,6 +1154,10 @@
                       <TextBlock Style="{StaticResource SettingsHintStyle}" Text="Brings back the queue and position from last time, paused."/>
                     </StackPanel>
                     <StackPanel>
+                      <CheckBox x:Name="AutoplayCheck" Content="Autoplay similar songs" Click="PreferenceCheck_Click"/>
+                      <TextBlock Style="{StaticResource SettingsHintStyle}" Text="When the last song in the queue starts, songs like it from your library are added, so the music keeps going like a radio instead of stopping. Not while repeat is on."/>
+                    </StackPanel>
+                    <StackPanel>
                       <TextBlock Text="Streaming quality" Margin="0,0,0,8"/>
                       <StackPanel x:Name="QualityOptions" Spacing="8"/>
                       <TextBlock Style="{StaticResource SettingsHintStyle}" Text="Lower quality uses much less data (about 2 MB instead of 30-40 MB for a 3-minute song). Navidrome converts each song on the server when it's played. Takes effect from the next song."/>

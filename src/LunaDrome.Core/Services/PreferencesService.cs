@@ -24,6 +24,8 @@ public class Preferences
 
     public bool PrefetchNextTrack { get; set; } = true;
     public bool ResumeQueueOnStartup { get; set; } = true;
+    /// <summary>When the last song in the queue starts (repeat off), songs like it are added so the music keeps going.</summary>
+    public bool Autoplay { get; set; } = true;
     public bool OnlineLyrics { get; set; } = true;
     public bool CheckForUpdates { get; set; } = true;
     /// <summary>Show the playing song on the user's Discord profile (desktop). Off by default.</summary>

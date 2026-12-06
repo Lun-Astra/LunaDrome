@@ -335,6 +335,7 @@ public sealed partial class MainPage : Page
         CrossfadeBox.Value = Math.Clamp(_prefs.CrossfadeSeconds, 0, 12);
         CrossfadeSetting.Visibility = OperatingSystem.IsAndroid() ? Visibility.Collapsed : Visibility.Visible;
         ResumeQueueCheck.IsChecked = _prefs.ResumeQueueOnStartup;
+        AutoplayCheck.IsChecked = _prefs.Autoplay;
         OnlineLyricsCheck.IsChecked = _prefs.OnlineLyrics;
         AutoUpdateCheck.IsChecked = _prefs.CheckForUpdates;
         DiscordPresenceCheck.IsChecked = _prefs.DiscordPresence;
@@ -606,6 +607,7 @@ public sealed partial class MainPage : Page
         var onlineLyricsBefore = _prefs.OnlineLyrics;
         _prefs.PrefetchNextTrack = PrefetchCheck.IsChecked == true;
         _prefs.ResumeQueueOnStartup = ResumeQueueCheck.IsChecked == true;
+        _prefs.Autoplay = AutoplayCheck.IsChecked == true;
         _prefs.OnlineLyrics = OnlineLyricsCheck.IsChecked == true;
         _prefs.CheckForUpdates = AutoUpdateCheck.IsChecked == true;
         _prefs.DiscordPresence = DiscordPresenceCheck.IsChecked == true;
