@@ -1708,14 +1708,37 @@
                   </Grid>
                 </Grid>
 
-                <!-- Popular: the artist's most played songs in the library (from the play counts). -->
+                <!-- Songs: every song by the artist in the library, most played first (tap one to play
+                     from there); 10 shown until "Show all". -->
                 <StackPanel x:Name="ArtistPopularSection" Margin="0,0,0,28" Visibility="Collapsed">
-                  <TextBlock Text="Popular" FontSize="24" FontWeight="Bold" Margin="0,0,0,10"/>
+                  <Grid Margin="0,0,0,10">
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="Songs" FontSize="24" FontWeight="Bold"/>
+                      <TextBlock x:Name="ArtistSongsSubtitle" FontSize="13" Margin="0,2,0,0" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                      <Button Style="{StaticResource GhostPillButtonStyle}" Click="ArtistSongsShuffle_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                          <Path Width="14" Height="11" Stretch="Uniform" Stroke="{StaticResource TextPrimaryBrush}" StrokeThickness="1.7"
+                                StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"
+                                Data="M1,4 L6,4 L15,13 M11,13 L15,13 L15,9 M1,12 L6,12 L15,3 M11,3 L15,3 L15,7"/>
+                          <TextBlock Text="Shuffle" FontSize="13" FontWeight="SemiBold"/>
+                        </StackPanel>
+                      </Button>
+                      <Button Style="{StaticResource PillButtonStyle}" Click="ArtistSongsPlay_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                          <Polygon Points="0,0 9,6 0,12" Fill="{StaticResource OnAccentBrush}" VerticalAlignment="Center"/>
+                          <TextBlock Text="Play all" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource OnAccentBrush}"/>
+                        </StackPanel>
+                      </Button>
+                    </StackPanel>
+                  </Grid>
                   <muxc:ItemsRepeater x:Name="ArtistPopularList" ItemTemplate="{StaticResource HomeTrackRowTemplate}">
                     <muxc:ItemsRepeater.Layout>
                       <muxc:UniformGridLayout MinItemWidth="320" MinItemHeight="54" ItemsStretch="Fill" MinColumnSpacing="14" MinRowSpacing="2"/>
                     </muxc:ItemsRepeater.Layout>
                   </muxc:ItemsRepeater>
+                  <Button x:Name="ArtistSongsMoreButton" Style="{StaticResource LinkButtonStyle}" Margin="0,6,0,0" Click="ArtistSongsMore_Click"/>
                 </StackPanel>
 
                 <!-- "Album  [8] ─────────" section header -->
@@ -1738,6 +1761,14 @@
                                             MinColumnSpacing="0" MinRowSpacing="0"/>
                   </muxc:ItemsRepeater.Layout>
                 </muxc:ItemsRepeater>
+
+                <!-- Fans also like: artists of the songs similar to this one's (Last.fm via Navidrome). -->
+                <StackPanel x:Name="ArtistSimilarSection" Margin="0,12,0,28" Visibility="Collapsed">
+                  <controls:CarouselHeader Title="Fans also like" Subtitle="Artists in your library that sound like this one"/>
+                  <ScrollViewer Style="{StaticResource CarouselScrollViewerStyle}">
+                    <StackPanel x:Name="ArtistSimilarList" Orientation="Horizontal" Spacing="16"/>
+                  </ScrollViewer>
+                </StackPanel>
 
                 <!-- With SpotiDrome connected: the artist's other albums on YouTube Music, to download. -->
                 <StackPanel x:Name="ArtistRemoteSection" Visibility="Collapsed">
@@ -1883,9 +1914,42 @@
 
                 <!-- More by the album's artist: their other albums, as a Home-style row. -->
                 <StackPanel x:Name="AlbumMoreSection" Margin="0,36,0,0" Visibility="Collapsed">
-                  <controls:CarouselHeader x:Name="AlbumMoreHeader" Title="More by"/>
+                  <controls:CarouselHeader x:Name="AlbumMoreHeader" Title="More by" Subtitle="Their other albums in your library"/>
                   <ScrollViewer Style="{StaticResource CarouselScrollViewerStyle}">
                     <ItemsControl x:Name="AlbumMoreList" ItemTemplate="{StaticResource HomeAlbumCardTemplate}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16"/></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </StackPanel>
+
+                <!-- Songs like this one (Last.fm via Navidrome), so even a one-song album leads somewhere. -->
+                <StackPanel x:Name="AlbumSimilarSection" Margin="0,30,0,0" Visibility="Collapsed">
+                  <Grid Margin="0,0,0,10">
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="Songs like this" FontSize="24" FontWeight="Bold"/>
+                      <TextBlock x:Name="AlbumSimilarSubtitle" FontSize="13" Margin="0,2,0,0" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    </StackPanel>
+                    <Button Style="{StaticResource GhostPillButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="AlbumSimilarPlay_Click">
+                      <StackPanel Orientation="Horizontal" Spacing="7">
+                        <Polygon Points="0,0 9,6 0,12" Fill="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Play all" FontSize="13" FontWeight="SemiBold"/>
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                  <muxc:ItemsRepeater x:Name="AlbumSimilarList" ItemTemplate="{StaticResource HomeTrackRowTemplate}">
+                    <muxc:ItemsRepeater.Layout>
+                      <muxc:UniformGridLayout MinItemWidth="300" MinItemHeight="54" ItemsStretch="Fill" MinColumnSpacing="14" MinRowSpacing="2"/>
+                    </muxc:ItemsRepeater.Layout>
+                  </muxc:ItemsRepeater>
+                </StackPanel>
+
+                <!-- More in the album's genre. -->
+                <StackPanel x:Name="AlbumGenreSection" Margin="0,30,0,0" Visibility="Collapsed">
+                  <controls:CarouselHeader x:Name="AlbumGenreHeader" Title="More in"/>
+                  <ScrollViewer Style="{StaticResource CarouselScrollViewerStyle}">
+                    <ItemsControl x:Name="AlbumGenreList" ItemTemplate="{StaticResource HomeAlbumCardTemplate}">
                       <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16"/></ItemsPanelTemplate>
                       </ItemsControl.ItemsPanel>

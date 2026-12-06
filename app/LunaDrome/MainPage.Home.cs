@@ -465,27 +465,94 @@ public sealed partial class MainPage
         return _librarySongs;
     }
 
+    // The artist page's Songs: every song by them (also as a guest) from the library list, most
+    // played first, then newest; 10 until "Show all". Then "Fans also like".
+    private List<Song> _artistSongs = new();
+    private bool _artistSongsExpanded;
+
     private async Task LoadArtistPopularAsync(Artist artist, int token)
     {
+        _artistSongsExpanded = false;
+        _ = LoadSimilarArtistsAsync(artist, token);
         try
         {
             var library = await GetLibrarySongsAsync();
-            var popular = library
-                .Where(s => s.PlayCount > 0 && (s.ArtistId == artist.Id || s.Artists.Any(a => a.Id == artist.Id)))
-                .OrderByDescending(s => s.PlayCount).ThenByDescending(s => s.PlayedAt)
-                .Take(IsCompact ? 5 : 6).ToList();
+            var songs = library
+                .Where(s => s.ArtistId == artist.Id || s.Artists.Any(a => a.Id == artist.Id))
+                .OrderByDescending(s => s.PlayCount).ThenByDescending(s => s.Year ?? 0).ThenBy(s => s.AlbumName).ThenBy(s => s.Track)
+                .ToList();
             if (token != _artistLoadToken)
                 return;
-            PopulateSongArt(popular);
-            ArtistPopularList.ItemsSource = popular.Select(s => new HomeTrackRow(s, s.AlbumName ?? "",
-                $"{s.PlayCount} play{(s.PlayCount == 1 ? "" : "s")}", popular)).ToList();
-            ArtistPopularSection.Visibility = popular.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            if (popular.Count > 0)
+            PopulateSongArt(songs);
+            _artistSongs = songs;
+            var plays = songs.Sum(s => s.PlayCount);
+            ArtistSongsSubtitle.Text = $"{songs.Count} song{(songs.Count == 1 ? "" : "s")}" + (plays > 0 ? $"  ·  {Plays(plays)}  ·  most played first" : "");
+            ShowArtistSongs();
+            ArtistPopularSection.Visibility = songs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (songs.Count > 0)
                 Motion.FadeIn(ArtistPopularSection, rise: 8);
         }
         catch (Exception ex)
         {
-            Log($"artist: popular songs failed - {ex.Message}");
+            Log($"artist: songs failed - {ex.Message}");
+        }
+    }
+
+    private void ShowArtistSongs()
+    {
+        var shown = _artistSongsExpanded ? _artistSongs : _artistSongs.Take(IsCompact ? 6 : 10).ToList();
+        ArtistPopularList.ItemsSource = shown.Select(s => new HomeTrackRow(s,
+            s.Year is > 0 ? $"{s.AlbumName} · {s.Year}" : s.AlbumName ?? "",
+            s.PlayCount > 0 ? Plays(s.PlayCount) : s.DurationDisplay, _artistSongs)).ToList();
+        var hidden = _artistSongs.Count - shown.Count;
+        ArtistSongsMoreButton.Visibility = hidden > 0 || _artistSongsExpanded && _artistSongs.Count > 10 ? Visibility.Visible : Visibility.Collapsed;
+        ArtistSongsMoreButton.Content = _artistSongsExpanded ? "Show fewer" : $"Show all {_artistSongs.Count} songs ›";
+    }
+
+    private void ArtistSongsMore_Click(object sender, RoutedEventArgs e)
+    {
+        _artistSongsExpanded = !_artistSongsExpanded;
+        ShowArtistSongs();
+    }
+
+    private void ArtistSongsPlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (_artistSongs.Count > 0)
+            PlayQueueFrom(_artistSongs, 0);
+    }
+
+    private void ArtistSongsShuffle_Click(object sender, RoutedEventArgs e) => PlayShuffled(_artistSongs);
+
+    private async Task LoadSimilarArtistsAsync(Artist artist, int token)
+    {
+        ArtistSimilarSection.Visibility = Visibility.Collapsed;
+        ArtistSimilarList.Children.Clear();
+        try
+        {
+            var similar = await _client.GetSimilarSongsAsync(artist.Id, 80);
+            if (token != _artistLoadToken)
+                return;
+            var artists = similar
+                .Select(s => s.Artists.Count > 0 ? (Id: s.Artists[0].Id, Name: s.Artists[0].Name) : (Id: s.ArtistId, Name: s.ArtistName))
+                .Where(a => !string.IsNullOrEmpty(a.Id) && a.Id != artist.Id)
+                .GroupBy(a => a.Id).OrderByDescending(g => g.Count()).Select(g => g.First()).Take(14).ToList();
+            foreach (var (id, name) in artists)
+            {
+                var item = new StackPanel { Width = 120, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+                var picture = new Border { Width = 120, Height = 120, CornerRadius = new CornerRadius(60), Background = Res("RaisedBrush") };
+                SetImage(picture, _client.GetCoverArtUrl(id, 240));
+                item.Children.Add(picture);
+                item.Children.Add(new TextBlock { Text = name, FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 0), TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+                Motion.SetPressScale(item, true);
+                Motion.SetHandCursor(item);
+                item.Tapped += (_, _) => _ = NavigateToArtistAsync(id, name);
+                ArtistSimilarList.Children.Add(item);
+            }
+            ArtistSimilarSection.Visibility = artists.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            Log($"artist: similar artists failed - {ex.Message}");
         }
     }
 
@@ -516,6 +583,53 @@ public sealed partial class MainPage
         {
             Log($"album: extras failed - {ex.Message}");
         }
+    }
+
+    // Under the tracks: songs like the album's most played (or first) song, and more albums from
+    // its genre - so a one-song album isn't a dead end.
+    private List<Song> _albumSimilar = new();
+
+    private async Task LoadAlbumMoreLikeThisAsync(Album album, List<Song> songs, int token)
+    {
+        var seed = songs.OrderByDescending(s => s.PlayCount).FirstOrDefault();
+        var genre = !string.IsNullOrWhiteSpace(album.Genre) ? album.Genre : songs.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s.Genre))?.Genre;
+        try
+        {
+            var similarTask = seed == null ? Task.FromResult(new List<Song>()) : _client.GetSimilarSongsAsync(seed.Id, 30);
+            var genreTask = string.IsNullOrWhiteSpace(genre) ? Task.FromResult(new List<Album>()) : _client.GetAlbumsByGenreAsync(genre, 30);
+
+            var albumIds = songs.Select(s => s.Id).ToHashSet();
+            var similar = (await similarTask).Where(s => !albumIds.Contains(s.Id)).Take(IsCompact ? 6 : 12).ToList();
+            if (token != _albumLoadToken)
+                return;
+            PopulateSongArt(similar);
+            _albumSimilar = similar;
+            AlbumSimilarSubtitle.Text = seed == null ? "" : $"If you like \"{seed.Title}\"";
+            AlbumSimilarList.ItemsSource = similar.Select(s => new HomeTrackRow(s,
+                string.IsNullOrWhiteSpace(s.AlbumName) ? s.ArtistName : $"{s.ArtistName} · {s.AlbumName}", s.DurationDisplay, similar)).ToList();
+            AlbumSimilarSection.Visibility = similar.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            var inGenre = (await genreTask).Where(a => a.Id != album.Id && a.ArtistId != album.ArtistId)
+                .OrderBy(_ => _random.Next()).Take(20).ToList();
+            if (token != _albumLoadToken)
+                return;
+            foreach (var other in inGenre)
+                other.CoverArtUrl = _client.GetCoverArtUrl(other.Id, 240);
+            AlbumGenreHeader.Title = $"More in {genre}";
+            AlbumGenreHeader.Subtitle = "Other artists from the same genre";
+            AlbumGenreList.ItemsSource = inGenre;
+            AlbumGenreSection.Visibility = inGenre.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            Log($"album: more like this failed - {ex.Message}");
+        }
+    }
+
+    private void AlbumSimilarPlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (_albumSimilar.Count > 0)
+            PlayQueueFrom(_albumSimilar, 0);
     }
 
     /// <summary>Plays the songs in a random order (the shuffle button's state stays as it is).</summary>

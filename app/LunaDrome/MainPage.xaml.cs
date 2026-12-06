@@ -1478,7 +1478,7 @@ public sealed partial class MainPage : Page
         SetImage(AlbumHeaderArt, artUrl);
         AlbumHeaderTint.Background = (Brush)Application.Current.Resources["RaisedBrush"];
         AlbumHeaderBackdrop.Source = null;
-        AlbumMoreSection.Visibility = Visibility.Collapsed;
+        AlbumMoreSection.Visibility = AlbumSimilarSection.Visibility = AlbumGenreSection.Visibility = Visibility.Collapsed;
         _ = LoadAlbumExtrasAsync(album, artUrl, token);
 
         try
@@ -1490,6 +1490,8 @@ public sealed partial class MainPage : Page
             PopulateSongArt(songs);
             _albumSongsRaw = songs;
             RefreshAlbumTracks();
+            AlbumTrackSearchBox.Visibility = songs.Count > 8 ? Visibility.Visible : Visibility.Collapsed;   // nothing to search in a short album
+            _ = LoadAlbumMoreLikeThisAsync(album, songs, token);
 
             // "2013 • 11 tracks • 43m 13s • 94 plays", like Feishin's album meta line.
             var totalSeconds = songs.Sum(s => s.DurationSeconds);
