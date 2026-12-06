@@ -864,3 +864,5 @@ BlurredArt pattern that is proven on Windows. Code-set web BitmapImages are take
 ImageRetry.Brush(url) for Border backgrounds (now playing, mosaics, mix tiles, menu headers).
 
 Merged dev into main (beb7822, 2026-12-06) without a tag; version still 4.8.8.
+
+v4.9.0 (2026-12-06): autoplay radio, Home with widgets + Store, theme files, fuller artist/album pages, Artists/Albums browse pages, own cover loader.
