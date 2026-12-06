@@ -242,6 +242,15 @@
         </Setter>
       </Style>
 
+      <!-- Secondary pill next to an accent one (Shuffle beside Play all): panel-colored. Content
+           sets its own text/icon color (TextPrimaryBrush). -->
+      <Style x:Key="GhostPillButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
+        <Setter Property="Background" Value="{StaticResource RaisedBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Padding" Value="16,0"/>
+      </Style>
+
       <!-- Flat icon button (transport row): transparent at rest, same hover/press as Button. -->
       <Style x:Key="IconButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
         <Setter Property="Background" Value="Transparent"/>

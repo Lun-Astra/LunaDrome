@@ -80,31 +80,26 @@ public sealed partial class MainPage
         QueueSidePanel.Margin = compact ? new Thickness(0) : new Thickness(16, 0, 0, 0);
         Canvas.SetZIndex(QueueSidePanel, compact ? 9 : 0);
 
-        // Home hero card: on a phone the cover sits centered above a centered title / artist
-        // (side by side the text got squeezed next to the cover); desktop keeps the row.
-        HomeHeroCard.Height = compact ? 272 : 232;
-        HeroInnerGrid.Margin = compact ? new Thickness(46, 18, 46, 14) : new Thickness(58, 28, 58, 28);
-        HeroArtBox.Width = HeroArtBox.Height = compact ? 132 : 176;
-        HeroArtBox.HorizontalAlignment = compact ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-        Grid.SetColumnSpan(HeroArtBox, compact ? 2 : 1);
-        Grid.SetRow(HeroTextPanel, compact ? 1 : 0);
-        Grid.SetColumn(HeroTextPanel, compact ? 0 : 1);
-        Grid.SetColumnSpan(HeroTextPanel, compact ? 2 : 1);
-        HeroTextPanel.Margin = compact ? new Thickness(0, 14, 0, 0) : new Thickness(28, 0, 0, 0);
-        HeroTextPanel.HorizontalAlignment = compact ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
-        HeroTitleLink.HorizontalAlignment = HeroArtistLink.HorizontalAlignment =
-            compact ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-        HeroTitleText.TextAlignment = HeroArtistText.TextAlignment = HeroMetaText.TextAlignment =
-            compact ? TextAlignment.Center : TextAlignment.Left;
-        HeroMetaText.Margin = compact ? new Thickness(0, 6, 0, 0) : new Thickness(0, 10, 0, 0);
-        HeroTitleText.FontSize = compact ? 20 : 30;
-        HeroArtistText.FontSize = compact ? 14 : 16;
+        // Home: smaller covers and one neighbour per side on a phone; the greeting's button and
+        // the section headers' extra labels make room for the titles.
+        HomePicksFlow.SideCount = compact ? 1 : 2;
+        HomePicksFlow.SetCardSize(compact ? 190 : 236);
+        HomePicksStage.Height = HomePicksFlow.CardSize + 16 + 36;   // the flow + its 22/14 margins (the blurred image mustn't size it)
+        HomeFavoritesStrips.SetPanelHeight(compact ? 220 : 260);
+        HomeGreetingText.FontSize = compact ? 24 : 30;
+        HomePicksCounter.Visibility = HomePicksShuffleLabel.Visibility = HomeShuffleAllLabel.Visibility =
+            HomeFavoritesShuffleLabel.Visibility = HomeFavoritesCountBadge.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        HomeShuffleAllButton.Padding = compact ? new Thickness(12, 0, 12, 0) : new Thickness(20, 0, 20, 0);
+        HomeFavoritesShuffleButton.Padding = compact ? new Thickness(12, 0, 12, 0) : new Thickness(16, 0, 16, 0);
+        HomeFavoritesPlayLabel.Text = compact ? "Play" : "Play all";
 
         // Centered on a phone: the pages' right gutter is for the desktop scrollbar (phones
         // overlay theirs), and album grids center their rows instead of leaving the spare
         // width on the right.
         HomeContent.Margin = compact ? new Thickness(0, 0, 0, 8) : new Thickness(0, 0, 16, 8);
-        HomeHeroCard.Margin = compact ? new Thickness(0, 0, 0, 24) : new Thickness(0, 0, 16, 28);
+        HomeGreeting.Margin = compact ? new Thickness(0, 4, 0, 20) : new Thickness(0, 4, 16, 24);
+        HomePicksSection.Margin = HomeFavoritesSection.Margin = HomeLastPlayedSection.Margin = HomeTopTracksSection.Margin =
+            compact ? new Thickness(0, 0, 0, 28) : new Thickness(0, 0, 16, 32);
         JamPageContent.Margin = SettingsPageContent.Margin = compact ? new Thickness(0, 0, 0, 24) : new Thickness(0, 0, 16, 24);
         JamPageContent.HorizontalAlignment = SettingsPageContent.HorizontalAlignment =
             compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;

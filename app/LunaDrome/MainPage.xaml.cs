@@ -86,9 +86,6 @@ public sealed partial class MainPage : Page
     // Albums on the artist page they're only a guest on: playing them plays just their songs.
     private HashSet<string> _artistGuestAlbums = new();
     private Album? _currentAlbum;
-    private List<Album> _heroAlbums = new();
-    private int _heroIndex;
-    private int _heroLoadToken;
     private List<Artist> _artistsRaw = new();
     private List<Album> _allAlbumsRaw = new();
 
@@ -349,7 +346,7 @@ public sealed partial class MainPage : Page
         UpdateCacheSizeText();
         AccountUserText.Text = $"Signed in as {_client.Username}";
         AccountServerText.Text = _client.ServerUrl;
-        AboutVersionText.Text = $"LunaDrome v{UpdateChecker.CurrentVersion}";
+        AboutVersionText.Text = $"LunaDrome{(UpdateChecker.IsTestBuild ? " Test" : "")} v{UpdateChecker.CurrentVersion}";
         if (string.IsNullOrEmpty(UpdateStatusText.Text))
             UpdateStatusText.Text = _update != null ? $"v{_update.Version} is available." : "";
     }
@@ -960,25 +957,16 @@ public sealed partial class MainPage : Page
 
         try
         {
-            var heroTask = _client.GetAlbumListAsync("random", 10);
+            var picksTask = _client.GetAlbumListAsync("random", 12);
             var recentlyPlayedTask = _client.GetAlbumListAsync("recent", 20);
             var mostPlayedTask = _client.GetAlbumListAsync("frequent", 20);
             var recentlyAddedTask = _client.GetAlbumListAsync("newest", 20);
             var exploreTask = _client.GetAlbumListAsync("random", 20);
             var genresTask = _client.GetGenresAsync();
-            await Task.WhenAll(heroTask, recentlyPlayedTask, mostPlayedTask, recentlyAddedTask, exploreTask, genresTask);
+            UpdateHomeGreeting();
+            await Task.WhenAll(picksTask, recentlyPlayedTask, mostPlayedTask, recentlyAddedTask, exploreTask, genresTask);
 
-            _heroAlbums = heroTask.Result;
-            foreach (var album in _heroAlbums)
-                album.CoverArtUrl = _client.GetCoverArtUrl(album.Id, 480);
-
-            _heroIndex = 0;
-            if (_heroAlbums.Count > 0)
-            {
-                ShowHeroAlbum(0);
-                HomeHeroCard.Visibility = Visibility.Visible;
-            }
-
+            BindHomePicks(picksTask.Result);
             BindHomeRow(HomeRecentlyPlayedSection, HomeRecentlyPlayedList, recentlyPlayedTask.Result);
             BindHomeRow(HomeMostPlayedSection, HomeMostPlayedList, mostPlayedTask.Result);
             BindHomeRow(HomeRecentlyAddedSection, HomeAlbumsList, recentlyAddedTask.Result);
@@ -986,6 +974,7 @@ public sealed partial class MainPage : Page
 
             _homeGenres = genresTask.Result;
             BindHomeGenres();
+            _ = LoadHomeSongsAsync();
         }
         catch (Exception ex)
         {
@@ -998,8 +987,8 @@ public sealed partial class MainPage : Page
 
     private void BindHomeGenres()
     {
-        var perRow = ((HomeLayout)Resources["HomeLayout"]).GenreTilesPerRow;
-        var genres = _homeGenres.Take(perRow * 3).ToList();
+        // Pills in one scrolling row, the biggest genres first.
+        var genres = _homeGenres.OrderByDescending(g => g.SongCount).Take(40).ToList();
         HomeGenresList.ItemsSource = genres;
         HomeGenresSection.Visibility = genres.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -1013,69 +1002,6 @@ public sealed partial class MainPage : Page
 
         list.ItemsSource = albums;
         section.Visibility = albums.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private async void ShowHeroAlbum(int index, int direction = 0)
-    {
-        var album = _heroAlbums[index];
-        if (direction != 0)
-        {
-            // The new album comes in from the side it was browsed towards.
-            Motion.SlideIn(HeroArtBox, direction * 40, 0);
-            Motion.SlideIn(HeroTextPanel, direction * 60, 0, 340);
-        }
-        SetImage(HeroArt, album.CoverArtUrl);
-        HeroTitleText.Text = album.Name;
-        HeroArtistText.Text = album.ArtistName;
-
-        var meta = new List<string>();
-        if (!string.IsNullOrWhiteSpace(album.Genre))
-            meta.Add(album.Genre);
-        if (album.Year is > 0)
-            meta.Add(album.Year.Value.ToString());
-        HeroMetaText.Text = string.Join(" · ", meta);
-
-        // Blur renders off-thread; drop the result if the user already clicked on to another album.
-        var token = ++_heroLoadToken;
-        var blurred = await BlurredArt.LoadAsync(album.CoverArtUrl);
-        if (token == _heroLoadToken)
-            HeroBackdrop.Source = blurred;
-    }
-
-    private void HeroPrevButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_heroAlbums.Count == 0)
-            return;
-        _heroIndex = (_heroIndex - 1 + _heroAlbums.Count) % _heroAlbums.Count;
-        ShowHeroAlbum(_heroIndex, -1);
-    }
-
-    private void HeroNextButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_heroAlbums.Count == 0)
-            return;
-        _heroIndex = (_heroIndex + 1) % _heroAlbums.Count;
-        ShowHeroAlbum(_heroIndex, 1);
-    }
-
-    private async void HeroTitleText_Tapped(object sender, TappedRoutedEventArgs e)
-    {
-        if (_heroAlbums.Count > 0)
-            await OpenAlbumAsync(_heroAlbums[_heroIndex]);
-    }
-
-    private async void HeroArtistText_Tapped(object sender, TappedRoutedEventArgs e)
-    {
-        if (_heroAlbums.Count == 0)
-            return;
-        var album = _heroAlbums[_heroIndex];
-        await NavigateToArtistAsync(album.ArtistId, album.ArtistName);
-    }
-
-    private async void HeroPlayOverlay_Tapped(object sender, TappedRoutedEventArgs e)
-    {
-        if (_heroAlbums.Count > 0)
-            await PlayAlbumAsync(_heroAlbums[_heroIndex]);
     }
 
     private void HomeMoreAlbumsButton_Click(object sender, RoutedEventArgs e) => NavAlbums.IsChecked = true;
@@ -1328,6 +1254,7 @@ public sealed partial class MainPage : Page
         ArtistAlbumCountText.Text = "";
         ArtistHeaderBackdrop.Source = null;
         ArtistHeaderArt.Background = null;
+        ArtistPopularSection.Visibility = Visibility.Collapsed;
         SetArtistFavoriteIcon(false);
 
         try
@@ -1359,6 +1286,7 @@ public sealed partial class MainPage : Page
             ArtistAlbumsList.ItemsSource = albums;
             ArtistAlbumCountText.Text = albums.Count.ToString();
             _ = LoadRemoteArtistAlbumsAsync(artist.Name, albums, token);
+            _ = LoadArtistPopularAsync(artist, token);
 
             var totalSongs = albums.Sum(a => a.SongCount);
             ArtistHeaderNameText.Text = artist.Name;
@@ -1430,6 +1358,8 @@ public sealed partial class MainPage : Page
         if (songs.Count > 0)
             PlayQueueFrom(songs, 0);
     }
+
+    private async void ArtistHeaderShuffleButton_Click(object sender, RoutedEventArgs e) => PlayShuffled(await GetArtistSongsAsync());
 
     private async void ArtistHeaderNextButton_Click(object sender, RoutedEventArgs e) => QueueSongsNext(await GetArtistSongsAsync());
 
@@ -1544,6 +1474,9 @@ public sealed partial class MainPage : Page
         var artUrl = _client.GetCoverArtUrl(album.Id, 480);
         SetImage(AlbumHeaderArt, artUrl);
         AlbumHeaderTint.Background = (Brush)Application.Current.Resources["RaisedBrush"];
+        AlbumHeaderBackdrop.Source = null;
+        AlbumMoreSection.Visibility = Visibility.Collapsed;
+        _ = LoadAlbumExtrasAsync(album, artUrl, token);
 
         try
         {
@@ -1619,6 +1552,8 @@ public sealed partial class MainPage : Page
         if (_albumSongsRaw.Count > 0)
             PlayQueueFrom(_albumSongsRaw, 0);
     }
+
+    private void AlbumShuffleButton_Click(object sender, RoutedEventArgs e) => PlayShuffled(_albumSongsRaw);
 
     private void AlbumNextButton_Click(object sender, RoutedEventArgs e) => QueueSongsNext(_albumSongsRaw);
 
