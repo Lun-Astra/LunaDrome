@@ -160,10 +160,10 @@ public sealed partial class MainPage
         IEnumerable<string?> covers, TappedEventHandler tapped)
     {
         var dark = Windows.UI.Color.FromArgb(255, (byte)(color.R * 0.55), (byte)(color.G * 0.55), (byte)(color.B * 0.55));
-        var card = new Grid { Height = 112, CornerRadius = new CornerRadius(16) };
+        var card = new Grid { Height = 84, CornerRadius = new CornerRadius(14) };
         card.Children.Add(new Border
         {
-            CornerRadius = new CornerRadius(16),
+            CornerRadius = new CornerRadius(14),
             BorderThickness = new Thickness(1),
             BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(0x55, (byte)Math.Min(255, color.R + 60), (byte)Math.Min(255, color.G + 60), (byte)Math.Min(255, color.B + 60))),
             Background = new LinearGradientBrush
@@ -174,11 +174,11 @@ public sealed partial class MainPage
         });
 
         // A few covers fanned out on the right, like records leaning on each other.
-        var fan = new Canvas { Width = 130, Height = 112, HorizontalAlignment = HorizontalAlignment.Right, IsHitTestVisible = false };
+        var fan = new Canvas { Width = 104, Height = 84, HorizontalAlignment = HorizontalAlignment.Right, IsHitTestVisible = false };
         var list = covers.Where(c => !string.IsNullOrEmpty(c)).Take(3).ToList();
         for (var i = 0; i < list.Count; i++)
         {
-            var size = 62.0;
+            var size = 46.0;
             var cover = new Border
             {
                 Width = size, Height = size, CornerRadius = new CornerRadius(6),
@@ -187,23 +187,23 @@ public sealed partial class MainPage
                 RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5),
                 RenderTransform = new RotateTransform { Angle = (i - (list.Count - 1) / 2.0) * 9 },
             };
-            Canvas.SetLeft(cover, 14 + i * 26);
-            Canvas.SetTop(cover, 25 + Math.Abs(i - (list.Count - 1) / 2.0) * 4);
+            Canvas.SetLeft(cover, 12 + i * 20);
+            Canvas.SetTop(cover, 19 + Math.Abs(i - (list.Count - 1) / 2.0) * 3);
             fan.Children.Add(cover);
         }
         card.Children.Add(fan);
 
-        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(20, 0, 124, 0) };
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 100, 0) };
         text.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
         {
             Data = (Geometry)Microsoft.UI.Xaml.Markup.XamlBindingHelper.ConvertValue(typeof(Geometry), icon),
-            Width = 18, Height = 16, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left,
-            Stroke = new SolidColorBrush(Microsoft.UI.Colors.White), StrokeThickness = 1.6, Margin = new Thickness(0, 0, 0, 6),
+            Width = 15, Height = 13, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left,
+            Stroke = new SolidColorBrush(Microsoft.UI.Colors.White), StrokeThickness = 1.5, Margin = new Thickness(0, 0, 0, 4),
         });
-        text.Children.Add(new TextBlock { Text = title, FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) });
+        text.Children.Add(new TextBlock { Text = title, FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) });
         text.Children.Add(new TextBlock
         {
-            Text = caption, FontSize = 13, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap, MaxLines = 2,
+            Text = caption, FontSize = 12, Margin = new Thickness(0, 1, 0, 0), TextWrapping = TextWrapping.Wrap, MaxLines = 2,
             TextTrimming = TextTrimming.CharacterEllipsis,
             Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(0xCC, 255, 255, 255)),
         });
@@ -301,7 +301,7 @@ public sealed partial class MainPage
                 MixClockIcon, () => PlayQueueFrom(gems, 0)));
 
         HomeMixesList.Children.Clear();
-        var size = IsCompact ? 156 : 196;
+        var size = IsCompact ? 136 : 160;
         foreach (var mix in mixes)
             HomeMixesList.Children.Add(MixTile(mix, size));
         HomeMixesSection.Visibility = mixes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -328,7 +328,7 @@ public sealed partial class MainPage
                 },
             },
         });
-        var label = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(14, 0, 14, 14) };
+        var label = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(12, 0, 12, 12) };
         label.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
         {
             Data = (Geometry)Microsoft.UI.Xaml.Markup.XamlBindingHelper.ConvertValue(typeof(Geometry), mix.Icon),
@@ -337,7 +337,7 @@ public sealed partial class MainPage
         });
         label.Children.Add(new TextBlock
         {
-            Text = mix.Title, FontSize = size < 180 ? 16 : 19, FontWeight = Microsoft.UI.Text.FontWeights.Bold, TextWrapping = TextWrapping.Wrap,
+            Text = mix.Title, FontSize = size < 150 ? 14 : 16, FontWeight = Microsoft.UI.Text.FontWeights.Bold, TextWrapping = TextWrapping.Wrap,
             MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
         });
         tile.Children.Add(label);
@@ -346,7 +346,7 @@ public sealed partial class MainPage
         panel.Children.Add(tile);
         panel.Children.Add(new TextBlock
         {
-            Text = mix.Caption, FontSize = 13, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap, MaxLines = 2,
+            Text = mix.Caption, FontSize = 12, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap, MaxLines = 2,
             TextTrimming = TextTrimming.CharacterEllipsis, Foreground = (Brush)Application.Current.Resources["TextSecondaryBrush"],
         });
         Motion.SetPressScale(panel, true);

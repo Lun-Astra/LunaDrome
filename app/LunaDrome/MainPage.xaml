@@ -38,20 +38,20 @@
     <!-- Home song row (Last Played / Most Played Tracks): cover, title, artist · album, and a
          right-hand note (when it was played / how often). Tap plays the list from that song. -->
     <DataTemplate x:Key="HomeTrackRowTemplate">
-      <Grid Height="64" Padding="8,6" ColumnSpacing="12" CornerRadius="10" Background="Transparent"
+      <Grid Height="54" Padding="6,5" ColumnSpacing="10" CornerRadius="8" Background="Transparent"
             Tag="{Binding}" Tapped="HomeTrackRow_Tapped" RightTapped="HomeTrackRow_RightTapped"
             controls:Motion.HoverBackground="{StaticResource PanelBrush}" controls:Motion.PressScale="True">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="52"/>
+          <ColumnDefinition Width="44"/>
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
-        <Border Width="52" Height="52" CornerRadius="8" Background="{StaticResource RaisedBrush}">
+        <Border Width="44" Height="44" CornerRadius="6" Background="{StaticResource RaisedBrush}">
           <Image Source="{Binding Song.CoverArtUrl}" Stretch="UniformToFill"/>
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-          <TextBlock Text="{Binding Song.Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-          <TextBlock Text="{Binding Subtitle}" FontSize="13" Margin="0,2,0,0" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding Song.Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding Subtitle}" FontSize="12" Margin="0,1,0,0" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
         </StackPanel>
         <TextBlock Grid.Column="2" Text="{Binding Note}" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
       </Grid>
@@ -1326,15 +1326,15 @@
               <StackPanel x:Name="HomeContent" Margin="0,0,16,8">
 
                 <!-- Greeting: date + "Good evening, name" + library size (SoundFlow / Primuse). -->
-                <StackPanel x:Name="HomeGreeting" Margin="0,4,16,22">
-                  <TextBlock x:Name="HomeDateText" FontSize="12" FontWeight="Bold" CharacterSpacing="120" Foreground="{StaticResource AccentBrush}"/>
-                  <TextBlock x:Name="HomeGreetingText" Text="Welcome back" FontSize="32" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock x:Name="HomeLibraryStatsText" FontSize="14" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"/>
+                <StackPanel x:Name="HomeGreeting" Margin="0,2,16,18">
+                  <TextBlock x:Name="HomeDateText" FontSize="11" FontWeight="Bold" CharacterSpacing="120" Foreground="{StaticResource AccentBrush}"/>
+                  <TextBlock x:Name="HomeGreetingText" Text="Welcome back" FontSize="26" FontWeight="Bold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock x:Name="HomeLibraryStatsText" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"/>
                 </StackPanel>
 
                 <!-- Today's pick: one album, big and calm - the cover glowing behind (Primuse's
                      "Tonight's pick", SoundFlow's "Daily pick"). ‹ › try another. -->
-                <Grid x:Name="HomeHero" Height="300" Margin="0,0,16,24" Visibility="Collapsed">
+                <Grid x:Name="HomeHero" Height="232" Margin="0,0,16,20" Visibility="Collapsed">
                   <Border CornerRadius="20" Background="{StaticResource PanelBrush}"/>
                   <Border CornerRadius="20">
                     <Image x:Name="HomeHeroBackdrop" Stretch="UniformToFill" IsHitTestVisible="False"/>
@@ -1348,18 +1348,18 @@
                       </LinearGradientBrush>
                     </Border.Background>
                   </Border>
-                  <Grid x:Name="HomeHeroInner" Margin="44,0,40,0">
+                  <Grid x:Name="HomeHeroInner" Margin="36,0,32,0">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*"/>
                       <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel x:Name="HomeHeroText" VerticalAlignment="Center" Margin="0,0,32,0">
-                      <TextBlock x:Name="HomeHeroEyebrow" Text="TODAY'S PICK" FontSize="12" FontWeight="Bold" CharacterSpacing="120" Foreground="#B3FFFFFF"/>
+                      <TextBlock x:Name="HomeHeroEyebrow" Text="TODAY'S PICK" FontSize="11" FontWeight="Bold" CharacterSpacing="120" Foreground="#B3FFFFFF"/>
                       <Border Background="Transparent" HorizontalAlignment="Left" Margin="0,8,0,0" controls:Motion.ClickableText="True" Tapped="HomeHeroTitle_Tapped">
-                        <TextBlock x:Name="HomeHeroTitle" FontSize="40" FontWeight="Bold" Foreground="White" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="HomeHeroTitle" FontSize="30" FontWeight="Bold" Foreground="White" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
                       </Border>
-                      <TextBlock x:Name="HomeHeroMeta" FontSize="14" Margin="0,8,0,0" Foreground="#CCFFFFFF" TextTrimming="CharacterEllipsis"/>
-                      <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,22,0,0">
+                      <TextBlock x:Name="HomeHeroMeta" FontSize="13" Margin="0,6,0,0" Foreground="#CCFFFFFF" TextTrimming="CharacterEllipsis"/>
+                      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,16,0,0">
                         <Button Style="{StaticResource PillButtonStyle}" Click="HomeHeroPlay_Click">
                           <StackPanel Orientation="Horizontal" Spacing="8">
                             <Polygon Points="0,0 10,6.5 0,13" Fill="{StaticResource OnAccentBrush}" VerticalAlignment="Center"/>
@@ -1377,29 +1377,29 @@
                         <Button x:Name="HomeHeroOpenButton" Style="{StaticResource GhostPillButtonStyle}" Background="#33FFFFFF" Click="HomeHeroOpen_Click">
                           <TextBlock Text="Go to album ↗" FontSize="14" FontWeight="SemiBold" Foreground="White"/>
                         </Button>
+                        <Button Content="‹" Style="{StaticResource HeroNavButtonStyle}" Margin="6,0,0,0" Click="HomeHeroPrev_Click"
+                                AutomationProperties.Name="Previous pick" ToolTipService.ToolTip="Previous pick"/>
+                        <Button Content="›" Style="{StaticResource HeroNavButtonStyle}" Click="HomeHeroNext_Click"
+                                AutomationProperties.Name="Another pick" ToolTipService.ToolTip="Another pick"/>
                       </StackPanel>
                     </StackPanel>
-                    <Border x:Name="HomeHeroArt" Grid.Column="1" Width="216" Height="216" CornerRadius="12" VerticalAlignment="Center"
+                    <Border x:Name="HomeHeroArt" Grid.Column="1" Width="164" Height="164" CornerRadius="10" VerticalAlignment="Center"
                             Background="{StaticResource RaisedBrush}" Tapped="HomeHeroTitle_Tapped" controls:Motion.PressScale="True"/>
                   </Grid>
-                  <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,16,0">
-                    <Button Content="‹" Style="{StaticResource HeroNavButtonStyle}" Click="HomeHeroPrev_Click" AutomationProperties.Name="Previous pick"/>
-                    <Button Content="›" Style="{StaticResource HeroNavButtonStyle}" Click="HomeHeroNext_Click" AutomationProperties.Name="Another pick"/>
-                  </StackPanel>
                 </Grid>
 
                 <!-- Quick starts (Musicola): wide colored cards with a few covers fanned out. -->
-                <Grid x:Name="HomeQuickCards" Margin="0,0,16,36" ColumnSpacing="16" RowSpacing="12"/>
+                <Grid x:Name="HomeQuickCards" Margin="0,0,16,30" ColumnSpacing="14" RowSpacing="10"/>
 
                 <!-- Made for you: mixes from your own listening (Musicola). Built in MainPage.Home.cs. -->
-                <StackPanel x:Name="HomeMixesSection" Margin="0,0,0,36" Visibility="Collapsed">
+                <StackPanel x:Name="HomeMixesSection" Margin="0,0,0,30" Visibility="Collapsed">
                   <controls:CarouselHeader Title="Made for you" Subtitle="Mixes from what you listen to"/>
                   <ScrollViewer Style="{StaticResource CarouselScrollViewerStyle}">
                     <StackPanel x:Name="HomeMixesList" Orientation="Horizontal" Spacing="16"/>
                   </ScrollViewer>
                 </StackPanel>
 
-                <StackPanel x:Name="HomeRecentlyPlayedSection" Margin="0,0,0,36">
+                <StackPanel x:Name="HomeRecentlyPlayedSection" Margin="0,0,0,30">
                   <controls:CarouselHeader Title="Jump Back In" Subtitle="Pick up where you left off"/>
                   <ScrollViewer Style="{StaticResource CarouselScrollViewerStyle}">
                     <ItemsControl x:Name="HomeRecentlyPlayedList" ItemTemplate="{StaticResource HomeAlbumCardTemplate}">
@@ -1410,7 +1410,7 @@
                   </ScrollViewer>
                 </StackPanel>
 
-                <StackPanel x:Name="HomeLastPlayedSection" Margin="0,0,16,36" Visibility="Collapsed">
+                <StackPanel x:Name="HomeLastPlayedSection" Margin="0,0,16,30" Visibility="Collapsed">
                   <Grid Margin="0,0,0,10">
                     <StackPanel VerticalAlignment="Center">
                       <TextBlock Text="Last Played" FontSize="24" FontWeight="Bold"/>
@@ -1425,13 +1425,13 @@
                   </Grid>
                   <muxc:ItemsRepeater x:Name="HomeLastPlayedList" ItemTemplate="{StaticResource HomeTrackRowTemplate}">
                     <muxc:ItemsRepeater.Layout>
-                      <muxc:UniformGridLayout MinItemWidth="300" MinItemHeight="64" ItemsStretch="Fill" MinColumnSpacing="16" MinRowSpacing="4"/>
+                      <muxc:UniformGridLayout MinItemWidth="280" MinItemHeight="54" ItemsStretch="Fill" MinColumnSpacing="14" MinRowSpacing="2"/>
                     </muxc:ItemsRepeater.Layout>
                   </muxc:ItemsRepeater>
                 </StackPanel>
 
                 <!-- Genres: pills with a colored dot and the song count, biggest genres first. -->
-                <StackPanel x:Name="HomeGenresSection" Margin="0,0,0,36">
+                <StackPanel x:Name="HomeGenresSection" Margin="0,0,0,30">
                   <controls:CarouselHeader Title="Genres" Subtitle="Tap one to see its albums" ShowMore="True" MoreClick="HomeMoreGenresButton_Click"/>
                   <ScrollViewer Style="{StaticResource CarouselScrollViewerStyle}">
                     <ItemsControl x:Name="HomeGenresList">
@@ -1456,7 +1456,7 @@
                   </ScrollViewer>
                 </StackPanel>
 
-                <StackPanel x:Name="HomeRecentlyAddedSection" Margin="0,0,0,36">
+                <StackPanel x:Name="HomeRecentlyAddedSection" Margin="0,0,0,30">
                   <controls:CarouselHeader Title="Recently Added" Subtitle="Fresh in your library" ShowMore="True" MoreClick="HomeMoreAlbumsButton_Click"/>
                   <ScrollViewer Style="{StaticResource CarouselScrollViewerStyle}">
                     <ItemsControl x:Name="HomeAlbumsList" ItemTemplate="{StaticResource HomeAlbumCardTemplate}">
@@ -1467,7 +1467,7 @@
                   </ScrollViewer>
                 </StackPanel>
 
-                <StackPanel x:Name="HomeTopTracksSection" Margin="0,0,16,36" Visibility="Collapsed">
+                <StackPanel x:Name="HomeTopTracksSection" Margin="0,0,16,30" Visibility="Collapsed">
                   <Grid Margin="0,0,0,10">
                     <StackPanel VerticalAlignment="Center">
                       <TextBlock Text="Most Played Tracks" FontSize="24" FontWeight="Bold"/>
@@ -1482,12 +1482,12 @@
                   </Grid>
                   <muxc:ItemsRepeater x:Name="HomeTopTracksList" ItemTemplate="{StaticResource HomeTrackRowTemplate}">
                     <muxc:ItemsRepeater.Layout>
-                      <muxc:UniformGridLayout MinItemWidth="300" MinItemHeight="64" ItemsStretch="Fill" MinColumnSpacing="16" MinRowSpacing="4"/>
+                      <muxc:UniformGridLayout MinItemWidth="280" MinItemHeight="54" ItemsStretch="Fill" MinColumnSpacing="14" MinRowSpacing="2"/>
                     </muxc:ItemsRepeater.Layout>
                   </muxc:ItemsRepeater>
                 </StackPanel>
 
-                <StackPanel x:Name="HomeMostPlayedSection" Margin="0,0,0,36">
+                <StackPanel x:Name="HomeMostPlayedSection" Margin="0,0,0,30">
                   <controls:CarouselHeader Title="Most Played Albums" Subtitle="The ones you keep coming back to"/>
                   <ScrollViewer Style="{StaticResource CarouselScrollViewerStyle}">
                     <ItemsControl x:Name="HomeMostPlayedList" ItemTemplate="{StaticResource HomeAlbumCardTemplate}">
@@ -1498,7 +1498,7 @@
                   </ScrollViewer>
                 </StackPanel>
 
-                <StackPanel x:Name="HomeExploreSection" Margin="0,0,0,36">
+                <StackPanel x:Name="HomeExploreSection" Margin="0,0,0,30">
                   <controls:CarouselHeader Title="Rediscover" Subtitle="Random albums from your library"/>
                   <ScrollViewer Style="{StaticResource CarouselScrollViewerStyle}">
                     <ItemsControl x:Name="HomeExploreList" ItemTemplate="{StaticResource HomeAlbumCardTemplate}">
@@ -1650,7 +1650,7 @@
                   <TextBlock Text="Popular" FontSize="24" FontWeight="Bold" Margin="0,0,0,10"/>
                   <muxc:ItemsRepeater x:Name="ArtistPopularList" ItemTemplate="{StaticResource HomeTrackRowTemplate}">
                     <muxc:ItemsRepeater.Layout>
-                      <muxc:UniformGridLayout MinItemWidth="340" MinItemHeight="64" ItemsStretch="Fill" MinColumnSpacing="16" MinRowSpacing="4"/>
+                      <muxc:UniformGridLayout MinItemWidth="320" MinItemHeight="54" ItemsStretch="Fill" MinColumnSpacing="14" MinRowSpacing="2"/>
                     </muxc:ItemsRepeater.Layout>
                   </muxc:ItemsRepeater>
                 </StackPanel>

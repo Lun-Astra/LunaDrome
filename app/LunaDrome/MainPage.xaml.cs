@@ -260,6 +260,7 @@ public sealed partial class MainPage : Page
         StatusText.Text = "Signing in...";
 
         _client.Configure(serverUrl, username, password);
+        _songArtUrls.Clear();   // they carry the old login
         var (success, error) = await _client.LoginAsync();
 
         if (!success)
@@ -1694,10 +1695,22 @@ public sealed partial class MainPage : Page
         }
     }
 
+    // One URL per album (each GetCoverArtUrl call has a fresh salt): songs of the same album
+    // then share a single download instead of each fetching the cover again.
+    private readonly Dictionary<string, string> _songArtUrls = new();
+
     private void PopulateSongArt(IEnumerable<Song> songs)
     {
         foreach (var song in songs)
-            song.CoverArtUrl = _client.GetCoverArtUrl(song.AlbumId, 240);
+        {
+            if (string.IsNullOrEmpty(song.AlbumId) || !_songArtUrls.TryGetValue(song.AlbumId, out var url))
+            {
+                url = _client.GetCoverArtUrl(song.AlbumId, 240);
+                if (!string.IsNullOrEmpty(song.AlbumId))
+                    _songArtUrls[song.AlbumId] = url;
+            }
+            song.CoverArtUrl = url;
+        }
     }
 
     // ================= Track views: search / sort =================

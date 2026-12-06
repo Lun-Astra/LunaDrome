@@ -242,6 +242,11 @@
         </Setter>
       </Style>
 
+      <!-- Every image retries a cover that failed to download (Controls/ImageRetry.cs). -->
+      <Style TargetType="Image">
+        <Setter Property="controls:ImageRetry.Enabled" Value="True"/>
+      </Style>
+
       <!-- Secondary pill next to an accent one (Shuffle beside Play all): panel-colored. Content
            sets its own text/icon color (TextPrimaryBrush). -->
       <Style x:Key="GhostPillButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
