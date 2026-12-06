@@ -878,3 +878,5 @@ it snaps (< 75% of board = half). Also: ImageRetry.Brush captures the UI Dispatc
 (a fresh, undrawn ImageBrush has none - the now-playing cover went blank after a Home re-render).
 
 v4.9.1 (2026-12-06): drag Home widgets to move them, drag their edges to resize (snaps half/full); now-playing cover fix.
+
+v4.9.2 (2026-12-07): Home sections no longer overlap / sit alone on the right after swapping halves.
