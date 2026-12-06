@@ -182,7 +182,7 @@ public sealed partial class MainPage
             var cover = new Border
             {
                 Width = size, Height = size, CornerRadius = new CornerRadius(6),
-                Background = new ImageBrush { ImageSource = new BitmapImage(new Uri(list[i]!)), Stretch = Stretch.UniformToFill },
+                Background = ImageRetry.Brush(list[i]!),
                 BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(0x40, 255, 255, 255)),
                 RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5),
                 RenderTransform = new RotateTransform { Angle = (i - (list.Count - 1) / 2.0) * 9 },
@@ -360,7 +360,7 @@ public sealed partial class MainPage
         // Blurred like Musicola's mixes, so the title reads; the sharp cover shows until it's ready.
         if (!string.IsNullOrEmpty(mix.Cover))
         {
-            art.Background = new ImageBrush { ImageSource = new BitmapImage(new Uri(mix.Cover)), Stretch = Stretch.UniformToFill };
+            art.Background = ImageRetry.Brush(mix.Cover);
             _ = BlurTileAsync(art, mix.Cover);
         }
         return panel;

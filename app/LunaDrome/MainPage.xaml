@@ -47,7 +47,7 @@
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <Border Width="44" Height="44" CornerRadius="6" Background="{StaticResource RaisedBrush}">
-          <Image Source="{Binding Song.CoverArtUrl}" Stretch="UniformToFill"/>
+          <Image controls:ImageRetry.Url="{Binding Song.CoverArtUrl}" Stretch="UniformToFill"/>
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
           <TextBlock Text="{Binding Song.Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
@@ -65,7 +65,7 @@
         <Grid Width="{Binding CardWidth, Source={StaticResource HomeLayout}}"
               Height="{Binding CardWidth, Source={StaticResource HomeLayout}}">
           <Border CornerRadius="6" Background="{StaticResource RaisedBrush}">
-            <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Image controls:ImageRetry.Url="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <Border CornerRadius="6" Background="#80000000" controls:Motion.HoverFade="True">
             <Border Width="48" Height="48" CornerRadius="24" Background="{StaticResource AccentBrush}"
@@ -101,7 +101,7 @@
                   Tapped="AlbumCard_Tapped" RightTapped="AlbumCard_RightTapped" controls:Motion.HoverScale="1.035" controls:Motion.PressScale="True">
         <Grid Width="104" Height="104" HorizontalAlignment="Left">
           <Border CornerRadius="8" Background="{StaticResource RaisedBrush}">
-            <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Image controls:ImageRetry.Url="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <Border CornerRadius="8" Background="#99000000" controls:Motion.HoverFade="True">
             <Border Width="34" Height="34" CornerRadius="17" Background="{StaticResource AccentBrush}"
@@ -128,7 +128,7 @@
                   Tapped="AlbumCard_Tapped" RightTapped="AlbumCard_RightTapped" controls:Motion.HoverScale="1.035" controls:Motion.PressScale="True">
         <Grid Width="140" Height="140" HorizontalAlignment="Left">
           <Border CornerRadius="9" Background="{StaticResource RaisedBrush}">
-            <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Image controls:ImageRetry.Url="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <Border CornerRadius="9" Background="#99000000" controls:Motion.HoverFade="True">
             <Border Width="44" Height="44" CornerRadius="22" Background="{StaticResource AccentBrush}"
@@ -162,7 +162,7 @@
                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <Border CornerRadius="65">
-            <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Image controls:ImageRetry.Url="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <Border CornerRadius="65" Background="#66000000" controls:Motion.HoverFade="True">
             <Border Width="42" Height="42" CornerRadius="21" Background="{StaticResource AccentBrush}"
@@ -186,7 +186,7 @@
       <StackPanel Width="120" Margin="5,8" Background="Transparent" Tag="{Binding}" Tapped="SearchArtist_Tapped"
                   controls:Motion.HoverScale="1.035" controls:Motion.PressScale="True">
         <Border Width="100" Height="100" CornerRadius="50" Background="{StaticResource RaisedBrush}" HorizontalAlignment="Center">
-          <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Image controls:ImageRetry.Url="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Margin="0,8,0,0" HorizontalAlignment="Center"
                    TextTrimming="CharacterEllipsis" MaxWidth="116"/>
@@ -204,7 +204,7 @@
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <Border Grid.Column="0" Width="64" Height="36" CornerRadius="4" Margin="0,0,12,0" Background="{StaticResource RaisedBrush}">
-          <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Image controls:ImageRetry.Url="{Binding Thumbnail}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
           <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
@@ -239,7 +239,7 @@
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <Border Grid.Column="0" Width="48" Height="27" CornerRadius="4" VerticalAlignment="Center" Background="{StaticResource RaisedBrush}">
-          <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Image controls:ImageRetry.Url="{Binding Thumbnail}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
           <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontSize="13"/>
@@ -267,7 +267,7 @@
         <StackPanel>
           <Grid Width="140" Height="140" HorizontalAlignment="Left">
             <Border CornerRadius="9" Background="{StaticResource RaisedBrush}">
-              <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Image controls:ImageRetry.Url="{Binding Thumbnail}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <!-- Already in the library: check badge on the cover. -->
             <Grid Width="26" Height="26" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top"
@@ -325,7 +325,7 @@
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <Border Width="44" Height="44" CornerRadius="5" Background="{StaticResource RaisedBrush}">
-          <Image Source="{Binding ArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Image controls:ImageRetry.Url="{Binding ArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
           <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
@@ -354,7 +354,7 @@
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <Border Width="36" Height="36" CornerRadius="4" Background="{StaticResource RaisedBrush}">
-          <Image Source="{Binding ArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Image controls:ImageRetry.Url="{Binding ArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
           <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis"/>
@@ -375,7 +375,7 @@
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <Border Width="64" Height="36" CornerRadius="4" Background="{StaticResource RaisedBrush}">
-          <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Image controls:ImageRetry.Url="{Binding Thumbnail}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
           <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
@@ -416,7 +416,7 @@
                   Tapped="AlbumCard_Tapped" RightTapped="AlbumCard_RightTapped" controls:Motion.PressScale="True">
         <Grid Width="172" Height="172">
           <Border CornerRadius="6" Background="{StaticResource RaisedBrush}">
-            <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Image controls:ImageRetry.Url="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <Border CornerRadius="6" Background="#80000000" controls:Motion.HoverFade="True">
             <Border Width="48" Height="48" CornerRadius="24" Background="{StaticResource AccentBrush}"
@@ -445,7 +445,7 @@
                   Tapped="RemoteAlbumCard_Tapped" controls:Motion.PressScale="True">
         <Grid Width="172" Height="172">
           <Border CornerRadius="6" Background="{StaticResource RaisedBrush}">
-            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" Opacity="0.72" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Image controls:ImageRetry.Url="{Binding Thumbnail}" Stretch="UniformToFill" Opacity="0.72" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <Grid Width="34" Height="34" Margin="0,0,8,8" HorizontalAlignment="Right" VerticalAlignment="Bottom">
             <Ellipse Fill="{StaticResource AccentBrush}" Stroke="{StaticResource PanelBrush}" StrokeThickness="2"/>
@@ -472,7 +472,7 @@
                   Tapped="RemoteAlbumCard_Tapped" controls:Motion.PressScale="True">
         <Grid Width="140" Height="140" HorizontalAlignment="Left">
           <Border CornerRadius="9" Background="{StaticResource RaisedBrush}">
-            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" Opacity="0.72" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Image controls:ImageRetry.Url="{Binding Thumbnail}" Stretch="UniformToFill" Opacity="0.72" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <Grid Width="30" Height="30" Margin="0,0,7,7" HorizontalAlignment="Right" VerticalAlignment="Bottom">
             <Ellipse Fill="{StaticResource AccentBrush}" Stroke="{StaticResource PanelBrush}" StrokeThickness="2"/>
@@ -529,7 +529,7 @@
                     Padding="6,0,6,0">
           <Grid Width="40" Height="40" Margin="0,0,10,0">
             <Border CornerRadius="4" Background="{StaticResource RaisedBrush}">
-              <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Image controls:ImageRetry.Url="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <Border CornerRadius="4" Background="#99000000" controls:NowPlaying.SongId="{Binding Id}" controls:Motion.HoverRole="Hide">
               <controls:EqualizerBars/>
@@ -561,7 +561,7 @@
                     Padding="6,0,6,0">
           <Grid Width="40" Height="40" Margin="0,0,10,0">
             <Border CornerRadius="4" Background="{StaticResource RaisedBrush}">
-              <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Image controls:ImageRetry.Url="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <Border CornerRadius="4" Background="#99000000" controls:NowPlaying.SongId="{Binding Id}" controls:Motion.HoverRole="Hide">
               <controls:EqualizerBars/>
@@ -612,7 +612,7 @@
           </Grid.ColumnDefinitions>
           <Grid Width="40" Height="40" HorizontalAlignment="Left">
             <Border CornerRadius="4" Background="{StaticResource RaisedBrush}">
-              <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Image controls:ImageRetry.Url="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <Border CornerRadius="4" Background="#99000000" controls:NowPlaying.SongId="{Binding Id}" controls:Motion.HoverRole="Hide">
               <controls:EqualizerBars/>
@@ -664,7 +664,7 @@
           </Grid.ColumnDefinitions>
           <Grid Width="40" Height="40" HorizontalAlignment="Left">
             <Border CornerRadius="4" Background="{StaticResource RaisedBrush}">
-              <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Image controls:ImageRetry.Url="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <Border CornerRadius="4" Background="#99000000" controls:NowPlaying.SongId="{Binding Id}" controls:Motion.HoverRole="Hide">
               <controls:EqualizerBars/>
@@ -704,7 +704,7 @@
                    HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NumberVisibility}"/>
         <controls:EqualizerBars Grid.Column="0" Visibility="{Binding CurrentMarkerVisibility}"/>
         <Border Grid.Column="1" Width="44" Height="44" CornerRadius="4" Margin="0,0,12,0" Background="{StaticResource RaisedBrush}">
-          <Image Source="{Binding Song.CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Image controls:ImageRetry.Url="{Binding Song.CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <StackPanel Grid.Column="2" VerticalAlignment="Center">
           <TextBlock Text="{Binding Song.Title}" FontWeight="{Binding TitleFontWeight}" TextTrimming="CharacterEllipsis"/>
@@ -729,7 +729,7 @@
         <Rectangle Grid.Column="0" Width="3" Height="24" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left"
                    Fill="{StaticResource AccentBrush}" Visibility="{Binding CurrentMarkerVisibility}"/>
         <Border Grid.Column="1" Width="36" Height="36" CornerRadius="4" Margin="0,0,10,0" Background="{StaticResource RaisedBrush}">
-          <Image Source="{Binding Song.CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Image controls:ImageRetry.Url="{Binding Song.CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <StackPanel Grid.Column="2" VerticalAlignment="Center">
           <TextBlock Text="{Binding Song.Title}" FontWeight="{Binding TitleFontWeight}" TextTrimming="CharacterEllipsis"/>
@@ -874,7 +874,7 @@
                 <DataTemplate>
                   <StackPanel Orientation="Horizontal">
                     <Border Width="36" Height="36" CornerRadius="5" Margin="0,0,10,0" Background="{StaticResource RaisedBrush}">
-                      <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <Image controls:ImageRetry.Url="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                   </StackPanel>
@@ -1591,7 +1591,7 @@
                             <Border CornerRadius="6" Background="{StaticResource RaisedBrush}"
                                     Width="{Binding CardWidth, Source={StaticResource HomeLayout}}"
                                     Height="{Binding CardWidth, Source={StaticResource HomeLayout}}">
-                              <Image Source="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              <Image controls:ImageRetry.Url="{Binding CoverArtUrl}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Margin="0,10,0,0" TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="{Binding SongCount, Converter={StaticResource Format}, ConverterParameter='{}{0} tracks'}"

@@ -857,3 +857,8 @@ Luna (Windows): Last Played still had 9 of 13 covers empty; server serves 300 pa
 Controls/ImageRetry.cs now takes over every http(s) BitmapImage (Source property callback):
 UriSource=null, download via shared HttpClient (6 parallel, 4 tries, 0.7/1.4/2.1 s pauses, no
 retry on 4xx except 429), 32 MB LRU by URL, then SetSourceAsync on the same bitmap (binding kept).
+Follow-up (same day): refilling the bound BitmapImage in place (UriSource=null + SetSourceAsync) left
+EVERY template cover empty on Windows (fine on Linux). Now: templates bind controls:ImageRetry.Url
+instead of Source; the loader builds a NEW BitmapImage (SetSourceAsync) and assigns Source - the
+BlurredArt pattern that is proven on Windows. Code-set web BitmapImages are taken over the same way;
+ImageRetry.Brush(url) for Border backgrounds (now playing, mosaics, mix tiles, menu headers).

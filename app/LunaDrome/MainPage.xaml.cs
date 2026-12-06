@@ -3691,5 +3691,5 @@ public sealed partial class MainPage : Page
     private static ImageBrush? MakeImageBrush(string? url) =>
         string.IsNullOrEmpty(url)
             ? null
-            : new ImageBrush { ImageSource = new BitmapImage(new Uri(url)), Stretch = Stretch.UniformToFill };
+            : ImageRetry.Brush(url);
 }
