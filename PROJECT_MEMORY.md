@@ -876,3 +876,5 @@ Resize by dragging (same day): grips on both side edges of a widget frame (Resiz
 WidgetDrag.cs); a Popup outline shows the live width with "Half width"/"Full width" and on release
 it snaps (< 75% of board = half). Also: ImageRetry.Brush captures the UI DispatcherQueue at creation
 (a fresh, undrawn ImageBrush has none - the now-playing cover went blank after a Home re-render).
+
+v4.9.1 (2026-12-06): drag Home widgets to move them, drag their edges to resize (snaps half/full); now-playing cover fix.
