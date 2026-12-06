@@ -862,3 +862,5 @@ EVERY template cover empty on Windows (fine on Linux). Now: templates bind contr
 instead of Source; the loader builds a NEW BitmapImage (SetSourceAsync) and assigns Source - the
 BlurredArt pattern that is proven on Windows. Code-set web BitmapImages are taken over the same way;
 ImageRetry.Brush(url) for Border backgrounds (now playing, mosaics, mix tiles, menu headers).
+
+Merged dev into main (beb7822, 2026-12-06) without a tag; version still 4.8.8.
