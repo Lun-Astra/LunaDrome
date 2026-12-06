@@ -169,6 +169,9 @@ public sealed partial class MainPage
         var def = DefFor(widget.Type)!;
         var element = def.Build(widget);
         element.IsHitTestVisible = !_homeEditing;
+        // Home's own sections are reused on every render: one that sat in the right half last
+        // time still had Grid.Column 1 and was drawn over its new neighbour.
+        Grid.SetColumn(element, 0);
         return _homeEditing ? EditFrame(widget, def, element) : element;
     }
 
