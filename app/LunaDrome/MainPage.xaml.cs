@@ -966,7 +966,7 @@ public sealed partial class MainPage : Page
             UpdateHomeGreeting();
             await Task.WhenAll(picksTask, recentlyPlayedTask, mostPlayedTask, recentlyAddedTask, exploreTask, genresTask);
 
-            BindHomePicks(picksTask.Result);
+            BindHomeHero(picksTask.Result);
             BindHomeRow(HomeRecentlyPlayedSection, HomeRecentlyPlayedList, recentlyPlayedTask.Result);
             BindHomeRow(HomeMostPlayedSection, HomeMostPlayedList, mostPlayedTask.Result);
             BindHomeRow(HomeRecentlyAddedSection, HomeAlbumsList, recentlyAddedTask.Result);

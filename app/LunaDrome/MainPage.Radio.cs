@@ -74,23 +74,9 @@ public sealed partial class MainPage
             button.IsEnabled = false;
         if (label != null)
             label.Text = "Starting…";
-        ShowRadioStarting($"Finding songs like {artist.Name}…");
         try
         {
-            var picks = new List<Song>();
-            AddRadioSongs(picks, await _client.GetSimilarSongsAsync(artist.Id, 80), new HashSet<string>());
-            if (picks.Count == 0)
-            {
-                UpdateRadioUi();
-                ShowToast($"No songs like {artist.Name} found in your library");
-                return;
-            }
-            StartRadio(picks.OrderBy(_ => _random.Next()).Take(RadioLength).ToList(), artist.Name, null);
-        }
-        catch (Exception ex)
-        {
-            UpdateRadioUi();
-            await ShowErrorAsync($"Couldn't start the radio: {ex.Message}");
+            await StartArtistRadioAsync(artist.Id, artist.Name);
         }
         finally
         {
@@ -98,6 +84,29 @@ public sealed partial class MainPage
                 button.IsEnabled = true;
             if (label != null)
                 label.Text = "Radio";
+        }
+    }
+
+    /// <summary>Songs like an artist (the artist page's Radio, Home's artist mixes).</summary>
+    private async Task StartArtistRadioAsync(string artistId, string artistName)
+    {
+        ShowRadioStarting($"Finding songs like {artistName}…");
+        try
+        {
+            var picks = new List<Song>();
+            AddRadioSongs(picks, await _client.GetSimilarSongsAsync(artistId, 80), new HashSet<string>());
+            if (picks.Count == 0)
+            {
+                UpdateRadioUi();
+                ShowToast($"No songs like {artistName} found in your library");
+                return;
+            }
+            StartRadio(picks.OrderBy(_ => _random.Next()).Take(RadioLength).ToList(), artistName, null);
+        }
+        catch (Exception ex)
+        {
+            UpdateRadioUi();
+            await ShowErrorAsync($"Couldn't start the radio: {ex.Message}");
         }
     }
 

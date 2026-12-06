@@ -80,26 +80,24 @@ public sealed partial class MainPage
         QueueSidePanel.Margin = compact ? new Thickness(0) : new Thickness(16, 0, 0, 0);
         Canvas.SetZIndex(QueueSidePanel, compact ? 9 : 0);
 
-        // Home: smaller covers and one neighbour per side on a phone; the greeting's button and
-        // the section headers' extra labels make room for the titles.
-        HomePicksFlow.SideCount = compact ? 1 : 2;
-        HomePicksFlow.SetCardSize(compact ? 190 : 236);
-        HomePicksStage.Height = HomePicksFlow.CardSize + 16 + 36;   // the flow + its 22/14 margins (the blurred image mustn't size it)
-        HomeFavoritesStrips.SetPanelHeight(compact ? 220 : 260);
-        HomeGreetingText.FontSize = compact ? 24 : 30;
-        HomePicksCounter.Visibility = HomePicksShuffleLabel.Visibility = HomeShuffleAllLabel.Visibility =
-            HomeFavoritesShuffleLabel.Visibility = HomeFavoritesCountBadge.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        HomeShuffleAllButton.Padding = compact ? new Thickness(12, 0, 12, 0) : new Thickness(20, 0, 20, 0);
-        HomeFavoritesShuffleButton.Padding = compact ? new Thickness(12, 0, 12, 0) : new Thickness(16, 0, 16, 0);
-        HomeFavoritesPlayLabel.Text = compact ? "Play" : "Play all";
+        // Home: on a phone the pick's cover only glows behind the text (no room beside it), and
+        // the quick-start cards stack.
+        HomeGreetingText.FontSize = compact ? 26 : 32;
+        HomeHero.Height = compact ? 280 : 300;
+        HomeHeroInner.Margin = compact ? new Thickness(22, 0, 22, 0) : new Thickness(44, 0, 40, 0);
+        HomeHeroArt.Visibility = HomeHeroOpenButton.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        HomeHeroText.Margin = compact ? new Thickness(0) : new Thickness(0, 0, 32, 0);
+        HomeHeroTitle.FontSize = compact ? 28 : 40;
+        LayoutHomeQuickCards();
 
         // Centered on a phone: the pages' right gutter is for the desktop scrollbar (phones
         // overlay theirs), and album grids center their rows instead of leaving the spare
         // width on the right.
         HomeContent.Margin = compact ? new Thickness(0, 0, 0, 8) : new Thickness(0, 0, 16, 8);
-        HomeGreeting.Margin = compact ? new Thickness(0, 4, 0, 20) : new Thickness(0, 4, 16, 24);
-        HomePicksSection.Margin = HomeFavoritesSection.Margin = HomeLastPlayedSection.Margin = HomeTopTracksSection.Margin =
-            compact ? new Thickness(0, 0, 0, 28) : new Thickness(0, 0, 16, 32);
+        HomeGreeting.Margin = compact ? new Thickness(0, 4, 0, 18) : new Thickness(0, 4, 16, 22);
+        HomeHero.Margin = compact ? new Thickness(0, 0, 0, 20) : new Thickness(0, 0, 16, 24);
+        HomeQuickCards.Margin = HomeLastPlayedSection.Margin = HomeTopTracksSection.Margin =
+            compact ? new Thickness(0, 0, 0, 30) : new Thickness(0, 0, 16, 36);
         JamPageContent.Margin = SettingsPageContent.Margin = compact ? new Thickness(0, 0, 0, 24) : new Thickness(0, 0, 16, 24);
         JamPageContent.HorizontalAlignment = SettingsPageContent.HorizontalAlignment =
             compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;

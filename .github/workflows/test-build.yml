@@ -1,5 +1,4 @@
-# LunaDrome Test: a side-by-side Windows build of whatever is on the `test` branch.
-#   git push origin dev:test
+# LunaDrome Test: a side-by-side Windows build of the `dev` branch, made on every push to it.
 # Builds LunaDrome-Test-Setup-<version>-test.<run>.exe (orange icon, installs to its own folder as
 # "LunaDrome Test", runs beside the real app, no auto-updates) and replaces the `test` pre-release.
 # Pre-releases are invisible to the real app's updater (it asks GitHub for the latest release).
@@ -7,7 +6,7 @@ name: Test build
 
 on:
   push:
-    branches: [test]
+    branches: [dev]
   workflow_dispatch:
 
 permissions:
@@ -52,7 +51,7 @@ jobs:
           retention-days: 7
 
   release:
-    if: github.ref == 'refs/heads/test'
+    if: github.ref == 'refs/heads/dev'
     needs: windows
     runs-on: ubuntu-latest
     steps:
@@ -68,4 +67,4 @@ jobs:
           gh release delete test --cleanup-tag -y || true
           gh release create test dist/*.exe --prerelease --target "$GITHUB_SHA" \
             --title "LunaDrome Test ${{ needs.windows.outputs.version }}" \
-            --notes "Test build of \`${GITHUB_SHA::7}\` (branch \`test\`). Installs as **LunaDrome Test** next to the normal LunaDrome (orange icon, own folder and Start menu entry) and shares its login and settings. It doesn't update itself: download the newest setup from here."
+            --notes "Test build of \`${GITHUB_SHA::7}\` (branch \`dev\`). Installs as **LunaDrome Test** next to the normal LunaDrome (orange icon, own folder and Start menu entry) and shares its login and settings. It doesn't update itself: download the newest setup from here."
