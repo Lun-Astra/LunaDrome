@@ -1129,6 +1129,9 @@
                                       ColorSpectrumShape="Ring" IsAlphaEnabled="False" IsMoreButtonVisible="False"
                                       IsColorChannelTextInputVisible="False" IsHexInputVisible="True" IsColorPreviewVisible="True"
                                       ColorChanged="ThemeColorPicker_ColorChanged"/>
+                    <Button Style="{StaticResource GhostPillButtonStyle}" HorizontalAlignment="Left" Margin="0,4,0,0" Click="OpenThemeStore_Click">
+                      <TextBlock Text="More themes, your own theme editor and import ›" FontSize="13" FontWeight="SemiBold"/>
+                    </Button>
                     <TextBlock Text="Accent color" FontWeight="SemiBold" Margin="0,8,0,0"/>
                     <StackPanel x:Name="AccentOptions" Spacing="8"/>
                     <!-- Custom accent: color wheel, shown after picking the last ("Custom") swatch. -->
@@ -1324,6 +1327,42 @@
             <!-- Home -->
             <ScrollViewer x:Name="HomePage" controls:WheelScroll.Enabled="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
               <StackPanel x:Name="HomeContent" Margin="0,0,16,8">
+                <!-- Home is a board of widgets (MainPage.Widgets.cs): Customize floats at the top right
+                     (a zero-height row, so it costs no space); the edit bar shows while customizing;
+                     the sections below are moved into HomeBoard in the board's order. -->
+                <Grid x:Name="HomeTopBar" Height="0" Canvas.ZIndex="5">
+                  <Button x:Name="HomeCustomizeButton" Style="{StaticResource GhostPillButtonStyle}" HorizontalAlignment="Right"
+                          VerticalAlignment="Top" Margin="0,4,16,-40" Padding="14,0" Click="HomeCustomize_Click"
+                          ToolTipService.ToolTip="Add, move and remove Home widgets">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                      <Path Width="13" Height="13" Stretch="Uniform" Stroke="{StaticResource TextPrimaryBrush}" StrokeThickness="1.6"
+                            StrokeLineJoin="Round" VerticalAlignment="Center" Data="M2,14 L2,11 L11,2 L14,5 L5,14 Z M9,4 L12,7"/>
+                      <TextBlock Text="Customize" FontSize="13" FontWeight="SemiBold"/>
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <Grid x:Name="HomeEditBar" Visibility="Collapsed" Margin="0,0,16,18" Padding="18,12" CornerRadius="14" Background="{StaticResource RaisedBrush}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Customize Home" FontSize="18" FontWeight="Bold"/>
+                    <TextBlock Text="Move widgets with ↑ ↓, make them half or full width, change their settings or remove them."
+                               FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Button Content="Reset" Style="{StaticResource LinkButtonStyle}" Click="HomeEditReset_Click" ToolTipService.ToolTip="Back to the standard Home"/>
+                    <Button Style="{StaticResource GhostPillButtonStyle}" Click="HomeEditAdd_Click">
+                      <TextBlock Text="+ Add widgets" FontSize="13" FontWeight="SemiBold"/>
+                    </Button>
+                    <Button Style="{StaticResource PillButtonStyle}" Click="HomeEditDone_Click">
+                      <TextBlock Text="Done" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource OnAccentBrush}"/>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+                <StackPanel x:Name="HomeBoard"/>
+
 
                 <!-- Greeting: date + "Good evening, name" + library size (SoundFlow / Primuse). -->
                 <StackPanel x:Name="HomeGreeting" Margin="0,2,16,18">
@@ -1535,6 +1574,30 @@
                   </ScrollViewer>
                 </StackPanel>
 
+              </StackPanel>
+            </ScrollViewer>
+
+            <!-- Store (MainPage.Store.cs): Home widgets and themes (#44), built in code. -->
+            <ScrollViewer x:Name="StorePage" Visibility="Collapsed" controls:WheelScroll.Enabled="True" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" SizeChanged="StorePage_SizeChanged">
+              <StackPanel x:Name="StoreContent" Margin="0,0,16,24">
+                <TextBlock Text="STORE" FontSize="11" FontWeight="Bold" CharacterSpacing="120" Foreground="{StaticResource AccentBrush}" Margin="0,2,0,0"/>
+                <TextBlock Text="Make LunaDrome yours" FontSize="26" FontWeight="Bold" Margin="0,2,0,0"/>
+                <TextBlock Text="Widgets for your Home and themes for the whole app. Everything here comes with LunaDrome."
+                           FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                <StackPanel x:Name="StoreTabs" Orientation="Horizontal" Spacing="8" Margin="0,18,0,12"/>
+                <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" Margin="0,0,0,14">
+                  <StackPanel x:Name="StoreFilters" Orientation="Horizontal" Spacing="8"/>
+                </ScrollViewer>
+                <StackPanel x:Name="StoreActions" Orientation="Horizontal" Spacing="8" Margin="0,0,0,16" Visibility="Collapsed">
+                  <Button Style="{StaticResource PillButtonStyle}" Click="NewTheme_Click">
+                    <TextBlock Text="+ New theme" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource OnAccentBrush}"/>
+                  </Button>
+                  <Button Style="{StaticResource GhostPillButtonStyle}" Click="ImportTheme_Click">
+                    <TextBlock Text="Import…" FontSize="13" FontWeight="SemiBold"/>
+                  </Button>
+                </StackPanel>
+                <Grid x:Name="StoreGrid" ColumnSpacing="16" RowSpacing="16"/>
               </StackPanel>
             </ScrollViewer>
 

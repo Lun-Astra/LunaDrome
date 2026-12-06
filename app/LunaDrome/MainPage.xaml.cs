@@ -834,6 +834,7 @@ public sealed partial class MainPage : Page
     private void HideAllPages()
     {
         HomePage.Visibility = Visibility.Collapsed;
+        StorePage.Visibility = Visibility.Collapsed;
         AlbumPage.Visibility = Visibility.Collapsed;
         ArtistsPage.Visibility = Visibility.Collapsed;
         ArtistDetailPage.Visibility = Visibility.Collapsed;
@@ -955,6 +956,7 @@ public sealed partial class MainPage : Page
         if (_homeLoaded)
             return;
         _homeLoaded = true;
+        RenderHomeBoard();
 
         try
         {
@@ -2973,6 +2975,7 @@ public sealed partial class MainPage : Page
         var song = entry.Song;
         NowPlaying.SetCurrent(song.Id);
         MaybeTopUpRadio();
+        RefreshNowPlayingWidgets();
         if (song.Id != _shownSongId)
         {
             // A new song eases in (not on a refresh of the same one).
@@ -3013,6 +3016,7 @@ public sealed partial class MainPage : Page
             Motion.PopIn(icon);
         _isPlaying = playing;
         NowPlaying.SetPlaying(playing);
+        RefreshNowPlayingWidgets();
         PlayIcon.Visibility = playing ? Visibility.Collapsed : Visibility.Visible;
         PauseIcon.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
         KaraokePlayIcon.Visibility = PlayIcon.Visibility;

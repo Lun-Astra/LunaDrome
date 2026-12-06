@@ -89,6 +89,9 @@ public sealed partial class MainPage
         HomeHeroText.Margin = compact ? new Thickness(0) : new Thickness(0, 0, 28, 0);
         HomeHeroTitle.FontSize = compact ? 22 : 30;
         LayoutHomeQuickCards();
+        if (_homeLoaded)
+            RenderHomeBoard();   // half-width widgets go full width on a phone and back
+        RefreshStore();
 
         // Centered on a phone: the pages' right gutter is for the desktop scrollbar (phones
         // overlay theirs), and album grids center their rows instead of leaving the spare

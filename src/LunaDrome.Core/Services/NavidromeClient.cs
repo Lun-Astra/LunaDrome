@@ -461,11 +461,15 @@ public class NavidromeClient
         return (songs ?? new List<SongDto>()).Select(MapSong).ToList();
     }
 
-    public async Task<List<Song>> GetRandomSongsAsync(string? genre, int count = 50)
+    public async Task<List<Song>> GetRandomSongsAsync(string? genre, int count = 50, int? fromYear = null, int? toYear = null)
     {
         var args = new List<(string, string)> { ("size", count.ToString()) };
         if (!string.IsNullOrEmpty(genre))
             args.Add(("genre", genre));
+        if (fromYear != null)
+            args.Add(("fromYear", fromYear.Value.ToString()));
+        if (toYear != null)
+            args.Add(("toYear", toYear.Value.ToString()));
         var json = await _http.GetStringAsync(BuildUrl("getRandomSongs.view", args.ToArray()));
         var songs = JsonSerializer.Deserialize<SubsonicEnvelope<RandomSongsResponse>>(json, JsonOptions)?.Response?.RandomSongs?.Song;
         return (songs ?? new List<SongDto>()).Select(MapSong).ToList();

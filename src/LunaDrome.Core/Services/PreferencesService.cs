@@ -77,6 +77,13 @@ public class Preferences
 
     /// <summary>This install's Sendspin server id: speakers remember the server they last played
     /// from by it, so it stays the same across restarts.</summary>
+    /// <summary>The Home board, in order; null = the default board (MainPage.Widgets.cs).</summary>
+    public List<LunaDrome.Core.Models.HomeWidget>? HomeWidgets { get; set; }
+
+    /// <summary>Themes the user made in the theme editor or imported (#44). Theme is
+    /// "file:&lt;name&gt;" while one of these (or a theme from the store) is in use.</summary>
+    public List<LunaDrome.Core.Models.ThemeFile> CustomThemes { get; set; } = new();
+
     public string SendspinServerId { get; set; } = "";
     /// <summary>This install's Sendspin identity for the encrypted protocol: its Curve25519
     /// private key (encrypted with CredentialProtector); the public key is its server_id.</summary>
