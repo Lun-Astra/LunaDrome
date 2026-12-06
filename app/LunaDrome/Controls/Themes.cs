@@ -1,3 +1,4 @@
+using LunaDrome.Core.Models;
 using Windows.UI;
 
 namespace LunaDrome.Controls;
@@ -109,12 +110,83 @@ public static class Themes
     // Dark content on light accents, white on dark ones (custom colors can be anything).
     private static Color OnColor(Color c) => Luma(c) > 150 ? C(0xFF141517) : C(0xFFFFFFFF);
 
-    /// <summary>A named theme, or a custom "#RRGGBB" one: the whole palette worked out from
-    /// that one background color.</summary>
+    /// <summary>A named theme, a theme file ("file:Name", #44), or a custom "#RRGGBB" one: the
+    /// whole palette worked out from that one background color.</summary>
     private static Palette PaletteFor(string theme) =>
         Palettes.TryGetValue(theme, out var p) ? p
+        : FileFor(theme) is { } file ? FromFile(file)
         : TryAccentColor(theme, out var custom) && !Accents.ContainsKey(theme) ? Derive(custom)
         : Palettes["Dark"];
+
+    // ---- Theme files (#44): the store's designer themes + the user's own ----
+
+    public const string FilePrefix = "file:";
+    private static readonly Dictionary<string, ThemeFile> s_files = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The themes "file:Name" can refer to: the built-in library, then the user's own
+    /// (same name = the user's wins).</summary>
+    public static void SetThemeFiles(IEnumerable<ThemeFile> files)
+    {
+        s_files.Clear();
+        foreach (var file in ThemeLibrary.All.Concat(files))
+            s_files[file.Name] = file;
+    }
+
+    public static ThemeFile? FileFor(string theme) =>
+        theme.StartsWith(FilePrefix, StringComparison.Ordinal) && s_files.TryGetValue(theme[FilePrefix.Length..], out var file) ? file : null;
+
+    public static string KeyFor(ThemeFile file) => FilePrefix + file.Name;
+
+    /// <summary>Color from "#RRGGBB" or "#AARRGGBB".</summary>
+    public static bool TryParseColor(string? value, out Color color)
+    {
+        color = default;
+        if (!ThemeFile.IsColor(value) || !uint.TryParse(value!.AsSpan(1), System.Globalization.NumberStyles.HexNumber, null, out var argb))
+            return false;
+        color = C(value.Length == 7 ? 0xFF000000 | argb : argb);
+        return true;
+    }
+
+    /// <summary>A file's palette: its own colors, the rest derived from its background.</summary>
+    private static Palette FromFile(ThemeFile file)
+    {
+        if (!TryParseColor(file.Colors.Background, out var bg))
+            return Palettes["Dark"];
+        var d = Derive(bg);
+        Color Pick(string? value, Color fallback) => TryParseColor(value, out var c) ? c : fallback;
+        var accent = Pick(file.Colors.Accent, d.NeutralAccent);
+        return new(bg, Pick(file.Colors.Panel, d.Panel), Pick(file.Colors.Raised, d.Raised), Pick(file.Colors.Hover, d.Hover),
+                   Pick(file.Colors.Border, d.Border), d.AccentDim, Pick(file.Colors.Text, d.TextPrimary),
+                   Pick(file.Colors.TextSecondary, d.TextSecondary), accent,
+                   Pick(file.Colors.OnAccent, TryParseColor(file.Colors.Accent, out _) ? OnColor(accent) : d.OnNeutralAccent));
+    }
+
+    /// <summary>Every color a theme ends up with, for the theme editor and store previews:
+    /// background, panel, raised, hover, border, text, secondary text, accent, on-accent.</summary>
+    public static Color[] Colors(string theme) => Colors(PaletteFor(theme));
+
+    /// <summary>The same for a theme file that isn't registered (the one in the editor).</summary>
+    public static Color[] Colors(ThemeFile file) => Colors(FromFile(file));
+
+    private static Color[] Colors(Palette p)
+    {
+        return new[] { p.Background, p.Panel, p.Raised, p.Hover, p.Border, p.TextPrimary, p.TextSecondary, p.NeutralAccent, p.OnNeutralAccent };
+    }
+
+    /// <summary>A theme file holding every color of an existing theme (start of a new one in the editor).</summary>
+    public static ThemeFile ToFile(string theme, string name)
+    {
+        var c = Colors(theme);
+        return new ThemeFile
+        {
+            Name = name,
+            Colors = new ThemeFileColors
+            {
+                Background = ToHex(c[0]), Panel = ToHex(c[1]), Raised = ToHex(c[2]), Hover = ToHex(c[3]), Border = ToHex(c[4]),
+                Text = ToHex(c[5]), TextSecondary = ToHex(c[6]), Accent = ToHex(c[7]), OnAccent = ToHex(c[8]),
+            },
+        };
+    }
 
     /// <summary>The background color a theme starts from (the custom-theme swatch).</summary>
     public static Color ThemeBackground(string theme) => PaletteFor(theme).Background;

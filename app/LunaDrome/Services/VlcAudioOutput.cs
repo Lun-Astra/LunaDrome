@@ -32,6 +32,40 @@ internal static class VlcAudioOutput
         }
     }
 
+    /// <summary>Pauses the VLC player for real. Uno's MediaPlayer.Pause() calls VLC's Pause(),
+    /// which toggles: on a player that is already paused it resumes, and while the stream is
+    /// still opening it does nothing, so the song played on. False when VLC can't be reached.</summary>
+    public static bool TryPause(Windows.Media.Playback.MediaPlayer player)
+    {
+        try
+        {
+            var vlcPlayer = GetVlcPlayer(player);
+            var setPause = vlcPlayer?.GetType().GetMethod("SetPause", new[] { typeof(bool) });
+            if (setPause == null)
+                return false;
+            setPause.Invoke(vlcPlayer, new object[] { true });
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Whether the VLC player behind a desktop player is playing (null when unknown).</summary>
+    public static bool? IsPlaying(Windows.Media.Playback.MediaPlayer player)
+    {
+        try
+        {
+            var vlcPlayer = GetVlcPlayer(player);
+            return vlcPlayer?.GetType().GetProperty("IsPlaying")?.GetValue(vlcPlayer) as bool?;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     /// <summary>The LibVLCSharp.Shared.MediaPlayer behind a desktop player (null on phones).</summary>
     public static object? GetVlcPlayer(Windows.Media.Playback.MediaPlayer player)
     {

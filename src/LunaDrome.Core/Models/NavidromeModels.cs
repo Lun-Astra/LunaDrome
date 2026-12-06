@@ -7,6 +7,12 @@ public class Artist
     public int AlbumCount { get; set; }
     public string? CoverArtUrl { get; set; }
     public bool IsFavorited { get; set; }
+
+    /// <summary>"3 albums" (Artists page cards).</summary>
+    /// <summary>First letter, shown while (or instead of, when there's none) the picture loads.</summary>
+    public string Initial => Name.FirstOrDefault(char.IsLetterOrDigit) is var c and not '\0' ? char.ToUpperInvariant(c).ToString() : "?";
+
+    public string AlbumSummary => $"{AlbumCount} album{(AlbumCount == 1 ? "" : "s")}";
 }
 
 public class Album

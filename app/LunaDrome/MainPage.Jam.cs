@@ -205,7 +205,7 @@ public sealed partial class MainPage
             _pendingSeek = _player.PlaybackSession.Position;
         await TakeQueueIntoJamAsync();
         FinishCrossfade();
-        _player.Pause();
+        PausePlayer(_player);
         _loadedEntry = null;
         _jamOwnsPlayer = true;
         _jamLoadedItemId = null;
@@ -315,7 +315,7 @@ public sealed partial class MainPage
             return;
         _jamOwnsPlayer = false;
         _jamLoadedItemId = null;
-        _player.Pause();
+        PausePlayer(_player);
         _player.Source = null;
         if (release)
             _ = _jam.ReleaseSpeakerAsync();
@@ -356,7 +356,7 @@ public sealed partial class MainPage
         {
             if (_jamLoadedItemId != null)
             {
-                _player.Pause();
+                PausePlayer(_player);
                 _jamLoadedItemId = null;
             }
             ShowJamNowPlaying(null);
@@ -391,7 +391,7 @@ public sealed partial class MainPage
         var playbackState = _player.PlaybackSession.PlaybackState;
         var running = playbackState is MediaPlaybackState.Playing or MediaPlaybackState.Opening or MediaPlaybackState.Buffering;
         if (state.Paused && running)
-            _player.Pause();
+            PausePlayer(_player);
         else if (!state.Paused && !running && _jamEndedItemId != np.Id)
             _player.Play();
         else if (!state.Paused && _jamMediaOpened && playbackState == MediaPlaybackState.Playing)

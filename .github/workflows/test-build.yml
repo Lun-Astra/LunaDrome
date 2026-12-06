@@ -1,0 +1,70 @@
+# LunaDrome Test: a side-by-side Windows build of the `dev` branch, made on every push to it.
+# Builds LunaDrome-Test-Setup-<version>-test.<run>.exe (orange icon, installs to its own folder as
+# "LunaDrome Test", runs beside the real app, no auto-updates) and replaces the `test` pre-release.
+# Pre-releases are invisible to the real app's updater (it asks GitHub for the latest release).
+name: Test build
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PROJECT: app/LunaDrome/LunaDrome.csproj
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Version
+        id: v
+        shell: bash
+        run: |
+          base=$(grep -oP '(?<=<ApplicationDisplayVersion>)[^<]+' ${{ env.PROJECT }})
+          echo "version=$base-test.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - name: Publish (self-contained win-x64, test flavor)
+        run: dotnet publish ${{ env.PROJECT }} -f net10.0-desktop -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -p:LunaTest=true -o publish/win-x64
+      - name: Rename the exe
+        shell: pwsh
+        # The apphost has LunaDrome.dll baked in, so the renamed exe still starts it.
+        run: Rename-Item publish/win-x64/LunaDrome.exe LunaDrome-Test.exe
+      - name: Build installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y | Out-Null
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          & $iscc /Q /DTest "/DAppVersion=${{ steps.v.outputs.version }}" "/DSourceDir=$env:GITHUB_WORKSPACE\publish\win-x64" installer\windows\LunaDrome.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-test
+          path: installer/output/*.exe
+          retention-days: 7
+
+  release:
+    if: github.ref == 'refs/heads/dev'
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-test
+          path: dist
+      - name: Replace the test pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete test --cleanup-tag -y || true
+          gh release create test dist/*.exe --prerelease --target "$GITHUB_SHA" \
+            --title "LunaDrome Test ${{ needs.windows.outputs.version }}" \
+            --notes "Test build of \`${GITHUB_SHA::7}\` (branch \`dev\`). Installs as **LunaDrome Test** next to the normal LunaDrome (orange icon, own folder and Start menu entry) and shares its login and settings. It doesn't update itself: download the newest setup from here."

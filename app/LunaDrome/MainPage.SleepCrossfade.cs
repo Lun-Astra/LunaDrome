@@ -369,7 +369,7 @@ public sealed partial class MainPage
         _fadingOut = null;
         try
         {
-            old.Pause();
+            PausePlayer(old);
             old.Source = null;   // lets go of the stream / prefetched file
         }
         catch (Exception ex)

@@ -114,7 +114,12 @@ public class NavidromeClient
 
         return indices
             .SelectMany(i => i.Artist)
-            .Select(a => new Artist { Id = a.Id, Name = a.Name, AlbumCount = a.AlbumCount })
+            .Select(a => new Artist
+            {
+                Id = a.Id, Name = a.Name, AlbumCount = a.AlbumCount,
+                CoverArtUrl = GetCoverArtUrl(string.IsNullOrEmpty(a.CoverArt) ? a.Id : a.CoverArt, 240),
+                IsFavorited = !string.IsNullOrEmpty(a.Starred),
+            })
             .OrderBy(a => a.Name)
             .ToList();
     }
@@ -179,14 +184,27 @@ public class NavidromeClient
     }
 
     // type: "newest", "alphabeticalByName", "recent", "frequent", etc. (Subsonic getAlbumList2 types).
-    public async Task<List<Album>> GetAlbumListAsync(string type, int size = 60)
+    public async Task<List<Album>> GetAlbumListAsync(string type, int size = 60, int offset = 0)
     {
-        var url = BuildUrl("getAlbumList2.view", ("type", type), ("size", size.ToString()));
+        var url = BuildUrl("getAlbumList2.view", ("type", type), ("size", size.ToString()), ("offset", offset.ToString()));
         var json = await _http.GetStringAsync(url);
         var envelope = JsonSerializer.Deserialize<SubsonicEnvelope<AlbumList2Response>>(json, JsonOptions);
         var albums = envelope?.Response?.AlbumList2?.Album ?? new List<AlbumDto>();
 
         return MapAlbums(albums);
+    }
+
+    /// <summary>Every album, in pages of 500 (the most getAlbumList2 returns at once).</summary>
+    public async Task<List<Album>> GetAllAlbumsAsync(string type = "alphabeticalByName")
+    {
+        var all = new List<Album>();
+        while (true)
+        {
+            var page = await GetAlbumListAsync(type, 500, all.Count);
+            all.AddRange(page);
+            if (page.Count < 500 || all.Count >= 20000)
+                return all;
+        }
     }
 
     public async Task<List<Album>> GetAlbumsByGenreAsync(string genre, int size = 60)
@@ -461,11 +479,15 @@ public class NavidromeClient
         return (songs ?? new List<SongDto>()).Select(MapSong).ToList();
     }
 
-    public async Task<List<Song>> GetRandomSongsAsync(string? genre, int count = 50)
+    public async Task<List<Song>> GetRandomSongsAsync(string? genre, int count = 50, int? fromYear = null, int? toYear = null)
     {
         var args = new List<(string, string)> { ("size", count.ToString()) };
         if (!string.IsNullOrEmpty(genre))
             args.Add(("genre", genre));
+        if (fromYear != null)
+            args.Add(("fromYear", fromYear.Value.ToString()));
+        if (toYear != null)
+            args.Add(("toYear", toYear.Value.ToString()));
         var json = await _http.GetStringAsync(BuildUrl("getRandomSongs.view", args.ToArray()));
         var songs = JsonSerializer.Deserialize<SubsonicEnvelope<RandomSongsResponse>>(json, JsonOptions)?.Response?.RandomSongs?.Song;
         return (songs ?? new List<SongDto>()).Select(MapSong).ToList();

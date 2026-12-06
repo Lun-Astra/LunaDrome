@@ -12,6 +12,7 @@ public sealed class CarouselHeader : Grid
 {
     private readonly TextBlock _title;
     private readonly Button _more;
+    private readonly TextBlock _subtitle;
     private readonly Button _left;
     private readonly Button _right;
     private ScrollViewer? _target;
@@ -22,6 +23,17 @@ public sealed class CarouselHeader : Grid
     {
         get => _title.Text;
         set => _title.Text = value;
+    }
+
+    /// <summary>A quiet line under the title ("Pick up where you left off"); hidden when empty.</summary>
+    public string Subtitle
+    {
+        get => _subtitle.Text;
+        set
+        {
+            _subtitle.Text = value;
+            _subtitle.Visibility = string.IsNullOrEmpty(value) ? Visibility.Collapsed : Visibility.Visible;
+        }
     }
 
     public bool ShowMore
@@ -44,7 +56,17 @@ public sealed class CarouselHeader : Grid
             Margin = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Center
         };
-        Children.Add(_title);
+        _subtitle = new TextBlock
+        {
+            FontSize = 13,
+            Margin = new Thickness(0, 2, 0, 0),
+            Foreground = (Brush)Application.Current.Resources["TextSecondaryBrush"],
+            Visibility = Visibility.Collapsed,
+        };
+        var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        titles.Children.Add(_title);
+        titles.Children.Add(_subtitle);
+        Children.Add(titles);
 
         _more = new Button
         {

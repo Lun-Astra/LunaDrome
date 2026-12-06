@@ -28,6 +28,7 @@ public sealed partial class MainPage
 
     private void ApplyAppearance()
     {
+        Themes.SetThemeFiles(_prefs.CustomThemes);
         Themes.Apply(_prefs.Theme, _prefs.Accent);
         ApplyBackdrop();
     }

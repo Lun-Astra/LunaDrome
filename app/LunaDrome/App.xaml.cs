@@ -19,8 +19,8 @@ public partial class App : Application
 
     // Debug (the test build run from bin\Debug) looks different from the installed app, so it's
     // obvious in the taskbar whether the test build is the one that's open: orange moon icon
-    // and "(test)" in the title.
-#if DEBUG
+    // and "(test)" in the title. The LunaDrome-Test release (LUNA_TEST) looks the same.
+#if DEBUG || LUNA_TEST
     private const string WindowTitle = "LunaDrome (test)";
     private const string IconFile = "lunadrome-test.ico";
 #else

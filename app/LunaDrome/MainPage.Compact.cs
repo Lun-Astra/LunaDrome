@@ -80,38 +80,35 @@ public sealed partial class MainPage
         QueueSidePanel.Margin = compact ? new Thickness(0) : new Thickness(16, 0, 0, 0);
         Canvas.SetZIndex(QueueSidePanel, compact ? 9 : 0);
 
-        // Home hero card: on a phone the cover sits centered above a centered title / artist
-        // (side by side the text got squeezed next to the cover); desktop keeps the row.
-        HomeHeroCard.Height = compact ? 272 : 232;
-        HeroInnerGrid.Margin = compact ? new Thickness(46, 18, 46, 14) : new Thickness(58, 28, 58, 28);
-        HeroArtBox.Width = HeroArtBox.Height = compact ? 132 : 176;
-        HeroArtBox.HorizontalAlignment = compact ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-        Grid.SetColumnSpan(HeroArtBox, compact ? 2 : 1);
-        Grid.SetRow(HeroTextPanel, compact ? 1 : 0);
-        Grid.SetColumn(HeroTextPanel, compact ? 0 : 1);
-        Grid.SetColumnSpan(HeroTextPanel, compact ? 2 : 1);
-        HeroTextPanel.Margin = compact ? new Thickness(0, 14, 0, 0) : new Thickness(28, 0, 0, 0);
-        HeroTextPanel.HorizontalAlignment = compact ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
-        HeroTitleLink.HorizontalAlignment = HeroArtistLink.HorizontalAlignment =
-            compact ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-        HeroTitleText.TextAlignment = HeroArtistText.TextAlignment = HeroMetaText.TextAlignment =
-            compact ? TextAlignment.Center : TextAlignment.Left;
-        HeroMetaText.Margin = compact ? new Thickness(0, 6, 0, 0) : new Thickness(0, 10, 0, 0);
-        HeroTitleText.FontSize = compact ? 20 : 30;
-        HeroArtistText.FontSize = compact ? 14 : 16;
+        // Home: on a phone the pick's cover only glows behind the text (no room beside it), and
+        // the quick-start cards stack.
+        HomeGreetingText.FontSize = compact ? 22 : 26;
+        HomeHero.Height = compact ? 220 : 232;
+        HomeHeroInner.Margin = compact ? new Thickness(20, 0, 20, 0) : new Thickness(36, 0, 32, 0);
+        HomeHeroArt.Visibility = HomeHeroOpenButton.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        HomeHeroText.Margin = compact ? new Thickness(0) : new Thickness(0, 0, 28, 0);
+        HomeHeroTitle.FontSize = compact ? 22 : 30;
+        LayoutHomeQuickCards();
+        if (_homeLoaded)
+            RenderHomeBoard();   // half-width widgets go full width on a phone and back
+        RefreshStore();
 
         // Centered on a phone: the pages' right gutter is for the desktop scrollbar (phones
         // overlay theirs), and album grids center their rows instead of leaving the spare
         // width on the right.
         HomeContent.Margin = compact ? new Thickness(0, 0, 0, 8) : new Thickness(0, 0, 16, 8);
-        HomeHeroCard.Margin = compact ? new Thickness(0, 0, 0, 24) : new Thickness(0, 0, 16, 28);
+        HomeGreeting.Margin = compact ? new Thickness(0, 2, 0, 14) : new Thickness(0, 2, 16, 18);
+        HomeHero.Margin = compact ? new Thickness(0, 0, 0, 16) : new Thickness(0, 0, 16, 20);
+        HomeQuickCards.Margin = HomeLastPlayedSection.Margin = HomeTopTracksSection.Margin =
+            compact ? new Thickness(0, 0, 0, 26) : new Thickness(0, 0, 16, 30);
         JamPageContent.Margin = SettingsPageContent.Margin = compact ? new Thickness(0, 0, 0, 24) : new Thickness(0, 0, 16, 24);
         JamPageContent.HorizontalAlignment = SettingsPageContent.HorizontalAlignment =
             compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         StatsPageContent.Margin = DownloadsList.Margin = AllGenresList.Margin =
             compact ? new Thickness(0, 0, 0, 16) : new Thickness(0, 0, 16, 16);
-        foreach (var layout in new[] { SearchArtistsLayout, SearchAlbumsLayout, YtAlbumsLayout, ArtistAlbumsLayout, ArtistRemoteAlbumsLayout, AllAlbumsLayout, GenreAlbumsLayout })
+        foreach (var layout in new[] { SearchArtistsLayout, SearchAlbumsLayout, YtAlbumsLayout, ArtistAlbumsLayout, ArtistRemoteAlbumsLayout, AllAlbumsLayout, GenreAlbumsLayout, ArtistsLayout })
             layout.ItemsJustification = compact ? UniformGridLayoutItemsJustification.Center : UniformGridLayoutItemsJustification.Start;
+        ArtistSearchBox.Width = AllAlbumsSearchBox.Width = compact ? 130 : 220;
         AlbumHeaderGrid.Height = compact ? 190 : 290;
         AlbumHeaderInner.Margin = compact ? new Thickness(14, 0, 14, 14) : new Thickness(32, 0, 28, 32);
         AlbumHeaderArtBox.Width = AlbumHeaderArtBox.Height = compact ? 120 : 200;

@@ -323,10 +323,7 @@ public static class RichMenu
             cover.Children.Add(new Border
             {
                 CornerRadius = new CornerRadius(6),
-                Background = new ImageBrush
-                {
-                    ImageSource = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(header.CoverUrl)), Stretch = Stretch.UniformToFill
-                }
+                Background = ImageRetry.Brush(header.CoverUrl)
             });
         else
             cover.Children.Add(new Path

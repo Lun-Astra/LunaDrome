@@ -14,6 +14,8 @@ internal static class SingleInstance
 {
 #if DEBUG
     private const string Flavor = "-debug";
+#elif LUNA_TEST
+    private const string Flavor = "-test";
 #else
     private const string Flavor = "";
 #endif
