@@ -17,7 +17,8 @@ namespace LunaDrome;
 // widget's own settings. The Home sections from MainPage.xaml are the first widgets (each can be
 // on the board once); the rest are built here and can be added more than once.
 // Customize (top right of Home) puts a bar on every widget: move up/down, half/full width,
-// settings, remove - and "+ Add widgets" opens the Store (MainPage.Store.cs).
+// settings, remove - and "+ Add widgets" opens the Store (MainPage.Store.cs). While customizing,
+// a widget can also be dragged anywhere on its frame and dropped on another (MainPage.WidgetDrag.cs).
 public sealed partial class MainPage
 {
     private sealed record WidgetDef(string Type, string Name, string Description, string Category, string Icon,
@@ -116,6 +117,7 @@ public sealed partial class MainPage
     private void RenderHomeBoard()
     {
         _nowPlayingWidgets.Clear();
+        _editFrames.Clear();
         foreach (var section in SectionWidgets.Values)
         {
             Detach(section);
@@ -199,6 +201,7 @@ public sealed partial class MainPage
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        title.Children.Add(new TextBlock { Text = "⠿", FontSize = 16, Foreground = Res("TextSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center });
         title.Children.Add(IconPath(def.Icon, 14, Res("AccentBrush")));
         title.Children.Add(new TextBlock { Text = def.Name, FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
         if (content.Visibility == Visibility.Collapsed)
@@ -234,6 +237,7 @@ public sealed partial class MainPage
         var holder = new Border { Margin = new Thickness(12, 0, 12, 4), Child = content, MaxHeight = 420 };
         Grid.SetRow(holder, 1);
         frame.Children.Add(holder);
+        MakeDraggable(frame, widget);
         return frame;
     }
 
@@ -317,7 +321,7 @@ public sealed partial class MainPage
         _homeEditing = editing;
         RenderHomeBoard();
         if (editing)
-            ShowToast("Move, resize or remove widgets - Done when you're happy");
+            ShowToast("Drag widgets to move them, resize or remove them - Done when you're happy");
     }
 
     /// <summary>Adds a widget from the Store to the end of the board (or asks its settings first).</summary>
