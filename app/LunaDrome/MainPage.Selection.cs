@@ -194,6 +194,9 @@ public sealed partial class MainPage
         {
             var entries = SelectedQueueEntries(list);
             flyout = BuildQueueMenu(list, entries, entries.Count == 1 ? entries[0] : null);
+            // Android has no song menu (holding selects), so the radio is started from here.
+            if (entries.Count == 1)
+                flyout.Items.Insert(1, RichMenu.OnClick(new MenuFlyoutItem { Text = "Start radio" }, () => _ = StartSongRadioAsync(entries[0].Song)));
         }
         else
         {
@@ -203,6 +206,8 @@ public sealed partial class MainPage
             AddMenuItem(flyout, "Play next", () => QueueSongsNext(songs));
             AddMenuItem(flyout, "Add to queue", () => AddToQueue(songs));
             AddMenuItem(flyout, "Play last", () => QueueSongsLast(songs));
+            if (songs.Count == 1)
+                AddMenuItem(flyout, "Start radio", () => _ = StartSongRadioAsync(songs[0]));
             flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(BuildAddToPlaylistSubmenu(songs));
             AddJamMenuItem(flyout, () => Task.FromResult(songs));
