@@ -2456,12 +2456,15 @@
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <RadioButton x:Name="QueueTabButton" Grid.Column="0" Content="Queue" Tag="Queue" GroupName="SidePanelTabs"
                              Style="{StaticResource SidePanelTabStyle}" Checked="SidePanelTabButton_Checked"/>
                 <RadioButton x:Name="LyricsTabButton" Grid.Column="1" Content="Lyrics" Tag="Lyrics" GroupName="SidePanelTabs"
                              Style="{StaticResource SidePanelTabStyle}" Checked="SidePanelTabButton_Checked"/>
-                <RadioButton x:Name="VisualizerTabButton" Grid.Column="2" Content="Visualizer" Tag="Visualizer" GroupName="SidePanelTabs"
+                <RadioButton x:Name="StoryTabButton" Grid.Column="2" Content="Story" Tag="Story" GroupName="SidePanelTabs"
+                             Style="{StaticResource SidePanelTabStyle}" Checked="SidePanelTabButton_Checked"/>
+                <RadioButton x:Name="VisualizerTabButton" Grid.Column="3" Content="Visualizer" Tag="Visualizer" GroupName="SidePanelTabs"
                              Style="{StaticResource SidePanelTabStyle}" Checked="SidePanelTabButton_Checked"/>
               </Grid>
               <Grid Grid.Row="1">
@@ -2516,6 +2519,11 @@
                   <TextBlock x:Name="VisualizerUnavailableText" Visibility="Collapsed" TextWrapping="Wrap"
                              Text="The visualizer isn't available on phones yet." Foreground="{StaticResource TextSecondaryBrush}"/>
                 </Grid>
+
+                <!-- The story behind the song (MainPage.Story.cs): Wikipedia, MusicBrainz credits, connected songs and albums. -->
+                <ScrollViewer x:Name="StoryPanelView" Visibility="Collapsed" controls:WheelScroll.Enabled="True">
+                  <StackPanel x:Name="StoryContent" Spacing="16" Padding="0,0,8,24"/>
+                </ScrollViewer>
               </Grid>
             </Grid>
           </Grid>
@@ -2757,7 +2765,7 @@
                       Padding="5,1,6,1" CornerRadius="3" Background="{StaticResource AccentBrush}">
                 <TextBlock Text="RADIO" FontSize="9" FontWeight="Bold" Foreground="{StaticResource OnAccentBrush}" CharacterSpacing="60"/>
               </Border>
-              <Border x:Name="NowPlayingTitleLink" Background="Transparent" HorizontalAlignment="Left" controls:Motion.ClickableText="True" Tapped="NowPlayingText_Tapped" RightTapped="NowPlayingText_RightTapped" ToolTipService.ToolTip="Show/hide Queue, Lyrics, Visualizer (right-click for radio, share and more)">
+              <Border x:Name="NowPlayingTitleLink" Background="Transparent" HorizontalAlignment="Left" controls:Motion.ClickableText="True" Tapped="NowPlayingText_Tapped" RightTapped="NowPlayingText_RightTapped" ToolTipService.ToolTip="Show/hide Queue, Lyrics, Story, Visualizer (right-click for radio, share and more)">
                 <TextBlock x:Name="NowPlayingText" FontWeight="SemiBold" Text="Nothing playing" FontSize="12" TextTrimming="CharacterEllipsis"/>
               </Border>
               <Border x:Name="NowPlayingArtistLink" Background="Transparent" Margin="0,2,0,0" HorizontalAlignment="Left" controls:Motion.ClickableText="True" Tapped="NowPlayingArtist_Tapped" ToolTipService.ToolTip="Go to artist">

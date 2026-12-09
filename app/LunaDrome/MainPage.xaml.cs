@@ -2194,6 +2194,7 @@ public sealed partial class MainPage : Page
             Motion.FadeIn(FullScreenPlayerOverlay);
             ScrollLyricsToActive(animate: false);
             ScrollQueuesToCurrent();
+            _ = LoadStoryForCurrentSongAsync();
         }
         UpdateVisualizerCaptureState();
     }
@@ -2320,7 +2321,10 @@ public sealed partial class MainPage : Page
             ScrollQueuesToCurrent();
         LyricsPanelView.Visibility = panel == "Lyrics" ? Visibility.Visible : Visibility.Collapsed;
         VisualizerPanelView.Visibility = panel == "Visualizer" ? Visibility.Visible : Visibility.Collapsed;
+        StoryPanelView.Visibility = panel == "Story" ? Visibility.Visible : Visibility.Collapsed;
         UpdateVisualizerCaptureState();
+        if (panel == "Story")
+            _ = LoadStoryForCurrentSongAsync();
 
         if (panel == "Lyrics")
         {
@@ -2955,6 +2959,7 @@ public sealed partial class MainPage : Page
         _mediaControls?.SetTrack(song, _client.GetCoverArtUrl(song.AlbumId, 480));
 
         KaraokeSongChanged();
+        _ = LoadStoryForCurrentSongAsync();   // only while the Story tab can be seen
         if (LyricsPanelView.Visibility == Visibility.Visible || QueueSidePanel.Visibility == Visibility.Visible
             || CompactPlayerView.Visibility == Visibility.Visible || KaraokeOverlay.Visibility == Visibility.Visible)
             await LoadLyricsForCurrentSongAsync();

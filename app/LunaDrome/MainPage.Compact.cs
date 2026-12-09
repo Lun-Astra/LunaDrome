@@ -386,6 +386,7 @@ public sealed partial class MainPage
         FullScreenCassetteButton.Visibility = CassetteAvailable && !IsCompact && !cassette ? Visibility.Visible : Visibility.Collapsed;
         if (IsCompact)
             CompactNavBar.Visibility = phonePlayer ? Visibility.Collapsed : Visibility.Visible;
+        _ = LoadStoryForCurrentSongAsync();   // the tabs just came up with Story chosen
         if (CompactPlayerView.Visibility == Visibility.Visible)
         {
             SyncCompactPlayer();
