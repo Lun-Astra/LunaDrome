@@ -183,6 +183,7 @@ public sealed partial class MainPage : Page
 
         InitOffline();
         ApplyAppearance();
+        PageRoot.SizeChanged += PageRoot_SizeChangedForBackdrop;
         InitSearch();
         InitJam();
         _client.StreamQuality = _prefs.StreamQuality;
@@ -383,6 +384,11 @@ public sealed partial class MainPage : Page
                 theme, () =>
                 {
                     _prefs.Theme = theme;
+                    if (theme == "Lunar")
+                    {
+                        _prefs.BackgroundStyle = "Stars";
+                        _prefs.BackgroundStrength = Math.Max(_prefs.BackgroundStrength, 40);
+                    }
                     ThemeColorPicker.Visibility = Visibility.Collapsed;
                 }));
 
