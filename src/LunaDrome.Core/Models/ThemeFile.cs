@@ -24,7 +24,7 @@ public class ThemeFile
     public string Description { get; set; } = "";
     public ThemeFileColors Colors { get; set; } = new();
 
-    /// <summary>Plain / Glow / NowPlaying; null keeps the user's own background choice.</summary>
+    /// <summary>Plain / Glow / Stars / NowPlaying; null keeps the user's own background choice.</summary>
     public string? BackgroundStyle { get; set; }
     public int? BackgroundStrength { get; set; }
 

@@ -290,7 +290,7 @@ public sealed partial class MainPage
         if (file != null)
         {
             _prefs.Accent = "White";   // = the theme's own accent
-            if (file.BackgroundStyle is "Plain" or "Glow" or "NowPlaying")
+            if (file.BackgroundStyle is "Plain" or "Glow" or "Stars" or "NowPlaying")
                 _prefs.BackgroundStyle = file.BackgroundStyle;
             if (file.BackgroundStrength is { } strength)
                 _prefs.BackgroundStrength = Math.Clamp(strength, 5, 60);

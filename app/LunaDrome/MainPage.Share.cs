@@ -42,6 +42,8 @@ public sealed partial class MainPage
             items.Add(new RichMenuItem("Go to artist", ArtistIcon, () => _ = NavigateToArtistAsync(song.ArtistId, song.ArtistName)));
         items.Add(new RichMenuItem(song.IsFavorited ? "Remove from favorites" : "Add to favorites", HeartIcon,
             () => _ = ToggleNowPlayingFavoriteAsync(song), Filled: song.IsFavorited));
+        if (CanReplaceSongs)
+            items.Add(new RichMenuItem("Wrong song…", MenuIcons.Flag, () => ShowWrongSongDialog(song), "replace it"));
 
         RichMenu.Show(NowPlayingTitleLink, e.GetPosition(NowPlayingTitleLink),
             song.CoverArtUrl, song.Title, string.Join(", ", song.Artists.Count > 1 ? song.Artists.Select(a => a.Name) : new[] { song.ArtistName }),

@@ -15,7 +15,11 @@ namespace LunaDrome.Services;
 [ContentProvider(new[] { Authority }, Exported = true)]
 public class AutoArtProvider : ContentProvider
 {
+#if LUNA_TEST
+    private const string Authority = "com.lunastra.lunadrome.test.art";   // must differ from the real app's, or it won't install beside it
+#else
     private const string Authority = "com.lunastra.lunadrome.art";
+#endif
     private const int Size = 300;
     private static readonly HttpClient s_http = new() { Timeout = TimeSpan.FromSeconds(15) };
 

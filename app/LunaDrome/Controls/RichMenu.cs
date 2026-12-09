@@ -492,6 +492,7 @@ public static class RichMenu
     {
         var t = text.ToLowerInvariant();
         if (t.Contains("radio")) return MenuIcons.Radio;
+        if (t.StartsWith("wrong song")) return MenuIcons.Flag;
         if (t.Contains("favorite")) return MenuIcons.Heart;
         if (t.StartsWith("remove") || t.StartsWith("delete") || t.Contains("turn off")) return MenuIcons.Trash;
         if (t.StartsWith("download")) return MenuIcons.Download;
@@ -584,6 +585,7 @@ public static class RichMenu
 public static class MenuIcons
 {
     public const string Play = "M4,2 L13,8 L4,14 Z";
+    public const string Flag = "M3,15 L3,1.5 M3,2 L13,2 L10.5,5.5 L13,9 L3,9";
     public const string Shuffle = "M1,4 L4,4 C8,4 8,12 12,12 L15,12 M12,9.5 L15,12 L12,14.5 M1,12 L4,12 C5.5,12 6.5,10.8 7.3,9.4 M9,6 C9.8,4.7 10.7,4 12,4 L15,4 M12,1.5 L15,4 L12,6.5";
     public const string Next = "M2,14 L2,10 C2,7 4,5.5 7,5.5 L14,5.5 M10.5,2 L14,5.5 L10.5,9";
     public const string Queue = "M1,3 L11,3 M1,8 L11,8 M1,13 L7,13 M12,10 L12,16 M9,13 L15,13";

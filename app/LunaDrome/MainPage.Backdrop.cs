@@ -15,6 +15,7 @@ public sealed partial class MainPage
     {
         ("Plain", "Plain", "Just the theme color."),
         ("Glow", "Glow", "A soft glow in your accent color from the top corner."),
+        ("Stars", "Starry sky", "Stars, the milky way and the moon behind everything (the Lunar theme's own)."),
         ("NowPlaying", "Now playing", "The playing song's cover, blurred, behind everything. It changes with the song."),
         ("Picture", "Picture", "A picture of your own behind everything."),
     };
@@ -37,7 +38,7 @@ public sealed partial class MainPage
     {
         var style = _prefs.BackgroundStyle;
         var strength = Math.Clamp(_prefs.BackgroundStrength, 5, 60) / 100.0;
-        if (style is not ("Glow" or "NowPlaying" or "Picture"))
+        if (style is not ("Glow" or "Stars" or "NowPlaying" or "Picture"))
         {
             AppBackdrop.Visibility = FullScreenBackdrop.Visibility = Visibility.Collapsed;
             AppBackdropImage.Source = FullScreenBackdropImage.Source = null;
@@ -56,6 +57,11 @@ public sealed partial class MainPage
         }
 
         AppBackdropGlow.Fill = FullScreenBackdropGlow.Fill = null;
+        if (style == "Stars")
+        {
+            await ShowStarrySkyAsync(strength);
+            return;
+        }
         // On the layer, not the image: the image's own opacity is the fade-in when it changes.
         AppBackdrop.Opacity = FullScreenBackdrop.Opacity = strength;
         var path = PreferencesService.BackgroundPicturePath;
@@ -79,6 +85,35 @@ public sealed partial class MainPage
             Motion.FadeIn(AppBackdropImage);
             Motion.FadeIn(FullScreenBackdropImage);
         }
+    }
+
+    // Drawn for the window's size (in 120 px steps), so it's drawn again when that changes; a
+    // short wait first, so dragging the window edge doesn't draw a sky for every step.
+    private async Task ShowStarrySkyAsync(double strength)
+    {
+        AppBackdrop.Opacity = FullScreenBackdrop.Opacity = Math.Min(1, 0.3 + strength * 1.2);   // stars need more than a tint
+        double width = Math.Ceiling(PageRoot.ActualWidth / 120) * 120, height = Math.Ceiling(PageRoot.ActualHeight / 120) * 120;
+        var key = $"stars|{width}x{height}";
+        if (key == _backdropKey || width < 1 || height < 1)
+            return;
+        _backdropKey = key;
+        var token = ++_backdropToken;
+        if (AppBackdropImage.Source != null)
+            await Task.Delay(300);
+        if (token != _backdropToken)
+            return;
+        var image = await StarrySky.LoadAsync(width, height);
+        if (token != _backdropToken)
+            return;
+        AppBackdropImage.Source = FullScreenBackdropImage.Source = image;
+        Motion.FadeIn(AppBackdropImage);
+        Motion.FadeIn(FullScreenBackdropImage);
+    }
+
+    private void PageRoot_SizeChangedForBackdrop(object sender, SizeChangedEventArgs e)
+    {
+        if (_prefs.BackgroundStyle == "Stars")
+            ApplyBackdrop();
     }
 
     // The accent from the top-left corner, fading out by about two thirds down the window.

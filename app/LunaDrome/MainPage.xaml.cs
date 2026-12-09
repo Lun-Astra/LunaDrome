@@ -183,6 +183,7 @@ public sealed partial class MainPage : Page
 
         InitOffline();
         ApplyAppearance();
+        PageRoot.SizeChanged += PageRoot_SizeChangedForBackdrop;
         InitSearch();
         InitJam();
         _client.StreamQuality = _prefs.StreamQuality;
@@ -220,7 +221,14 @@ public sealed partial class MainPage : Page
             if (e.PropertyName == nameof(HomeLayout.GenreTilesPerRow))
                 BindHomeGenres();
         };
-        QueueTabButton.IsChecked = true;
+        // The tab chosen last time (Queue the first time).
+        (_prefs.PlayerTab switch
+        {
+            "Lyrics" => LyricsTabButton,
+            "Story" => StoryTabButton,
+            "Visualizer" => VisualizerTabButton,
+            _ => QueueTabButton,
+        }).IsChecked = true;
 
         _initialized = true;
 
@@ -376,6 +384,11 @@ public sealed partial class MainPage : Page
                 theme, () =>
                 {
                     _prefs.Theme = theme;
+                    if (theme == "Lunar")
+                    {
+                        _prefs.BackgroundStyle = "Stars";
+                        _prefs.BackgroundStrength = Math.Max(_prefs.BackgroundStrength, 40);
+                    }
                     ThemeColorPicker.Visibility = Visibility.Collapsed;
                 }));
 
@@ -1866,6 +1879,7 @@ public sealed partial class MainPage : Page
         AddJamMenuItem(flyout, () => Task.FromResult(new List<Song> { song }));
         AddFavoriteToggle(flyout, song);
         AddDownloadMenuItem(flyout, new List<Song> { song });
+        AddWrongSongMenuItem(flyout, song);
         RichMenu.SetHeader(flyout, song.CoverArtUrl, song.Title,
             song.Artists.Count > 1 ? string.Join(", ", song.Artists.Select(a => a.Name)) : song.ArtistName);
         return flyout;
@@ -2193,6 +2207,7 @@ public sealed partial class MainPage : Page
             Motion.FadeIn(FullScreenPlayerOverlay);
             ScrollLyricsToActive(animate: false);
             ScrollQueuesToCurrent();
+            _ = LoadStoryForCurrentSongAsync();
         }
         UpdateVisualizerCaptureState();
     }
@@ -2319,7 +2334,15 @@ public sealed partial class MainPage : Page
             ScrollQueuesToCurrent();
         LyricsPanelView.Visibility = panel == "Lyrics" ? Visibility.Visible : Visibility.Collapsed;
         VisualizerPanelView.Visibility = panel == "Visualizer" ? Visibility.Visible : Visibility.Collapsed;
+        StoryPanelView.Visibility = panel == "Story" ? Visibility.Visible : Visibility.Collapsed;
+        if (_initialized && _prefs.PlayerTab != panel)
+        {
+            _prefs.PlayerTab = panel;
+            PreferencesService.SaveInBackground(_prefs);
+        }
         UpdateVisualizerCaptureState();
+        if (panel == "Story")
+            _ = LoadStoryForCurrentSongAsync();
 
         if (panel == "Lyrics")
         {
@@ -2593,6 +2616,8 @@ public sealed partial class MainPage : Page
 
     private void LyricsTimer_Tick(object? sender, object e)
     {
+        if (_songMap != null && StoryShown && _isPlaying && !JamOwnsPlayback && _loadedEntry != null && _loadedEntry == _current)
+            UpdateSongMap(_player.PlaybackSession.Position);
         var onScreen = (FullScreenPlayerOverlay.Visibility == Visibility.Visible && LyricsPanelView.Visibility == Visibility.Visible)
                        || (QueueSidePanel.Visibility == Visibility.Visible && SideLyricsPanel.Visibility == Visibility.Visible)
                        || CompactPlayerView.Visibility == Visibility.Visible;
@@ -2954,6 +2979,7 @@ public sealed partial class MainPage : Page
         _mediaControls?.SetTrack(song, _client.GetCoverArtUrl(song.AlbumId, 480));
 
         KaraokeSongChanged();
+        _ = LoadStoryForCurrentSongAsync();   // only while the Story tab can be seen
         if (LyricsPanelView.Visibility == Visibility.Visible || QueueSidePanel.Visibility == Visibility.Visible
             || CompactPlayerView.Visibility == Visibility.Visible || KaraokeOverlay.Visibility == Visibility.Visible)
             await LoadLyricsForCurrentSongAsync();

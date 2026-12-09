@@ -13,7 +13,7 @@ public static class Themes
 {
     public static readonly string[] ThemeNames =
     {
-        "Dark", "Midnight", "Black", "Nord", "Mocha", "Forest", "Wine", "Ocean", "Dracula", "Slate", "Ember", "Cassette",
+        "Dark", "Midnight", "Black", "Nord", "Mocha", "Forest", "Wine", "Ocean", "Dracula", "Slate", "Ember", "Cassette", "Lunar",
         "Light", "Creme", "Sakura", "Mint", "Sky", "Solarized",
     };
 
@@ -62,6 +62,10 @@ public static class Themes
         // Charcoal and cream, like the cassette player (Settings > Appearance > Cassette player).
         ["Cassette"] = new(C(0xFF1F2328), C(0xFF181B1F), C(0xFF2A2F36), C(0xFF323841), C(0xFF3E4550),
                            C(0x26EFE8DA), C(0xFFEFE8DA), C(0xFF9EA4AE), C(0xFFEFE8DA), C(0xFF181B1F)),
+        // Night sky and moonlight: deep blue-black, silvery text, a pale moon-cream accent. Picking it
+        // also turns on the Starry sky background (Settings > Background), which can be changed after.
+        ["Lunar"] = new(C(0xFF0D1122), C(0xFF090C19), C(0xFF171C30), C(0xFF1F253C), C(0xFF2A3150),
+                        C(0x26F1EAD2), C(0xFFE9ECF8), C(0xFF8D95B5), C(0xFFF1EAD2), C(0xFF090C19)),
         ["Mint"] = new(C(0xFFEFF7F2), C(0xFFFAFDFB), C(0xFFDDEDE3), C(0xFFD1E6D9), C(0xFFC0DACA),
                        C(0x1A1F4A33), C(0xFF16261D), C(0xFF5D7667), C(0xFF1F4A33), C(0xFFFFFFFF)),
         ["Sky"] = new(C(0xFFEEF4FA), C(0xFFFAFCFE), C(0xFFDCE7F3), C(0xFFD0DFEE), C(0xFFBFD2E6),

@@ -881,3 +881,4 @@ v4.9.1 (2026-12-06): drag Home widgets to move them, drag their edges to resize 
 
 v4.9.2 (2026-12-07): Home sections no longer overlap / sit alone on the right after swapping halves.
 v4.9.3 (2026-12-09): Android: Start radio in the selection ⋯ menu when one song is selected (holding selects, so there was no way to start a song radio).
+v4.9.4 (2026-12-09): Wrong song… (replace a song that plays the wrong audio through SpotiDrome), the Story tab in the full-screen player (Wikipedia + MusicBrainz story, "Did you know?", credits, a tappable song map from synced lyrics, connected songs/albums), the Lunar theme with a Starry sky background, and an Android APK in the test pre-release.

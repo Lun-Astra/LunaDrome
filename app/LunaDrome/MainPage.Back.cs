@@ -118,6 +118,7 @@ public sealed partial class MainPage
         Motion.SlideIn(FullScreenPlayerOverlay, 0, Math.Max(120, ActualHeight / 3), 320);   // comes up from the bar
         UpdateVisualizerCaptureState();
         ScrollQueuesToCurrent();
+        _ = LoadStoryForCurrentSongAsync();
         e.Handled = true;
     }
 

@@ -214,6 +214,8 @@ public sealed partial class MainPage
             if (songs.Count == 1)
                 AddFavoriteToggle(flyout, songs[0]);
             AddDownloadMenuItem(flyout, songs);
+            if (songs.Count == 1)
+                AddWrongSongMenuItem(flyout, songs[0]);
             if (list?.Tag as string == "PlaylistTracks")
             {
                 flyout.Items.Add(new MenuFlyoutSeparator());
