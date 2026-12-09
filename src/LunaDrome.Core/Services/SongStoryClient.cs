@@ -57,13 +57,33 @@ public static partial class SongStoryClient
         return http;
     }
 
-    public static async Task<SongStory> GetStoryAsync(string artist, string title, string album, int durationSeconds,
-        CancellationToken cancellationToken = default)
+    private static readonly Dictionary<string, Task<SongStory>> s_pending = new();
+
+    /// <summary>The story; a second call for the same song while it's being looked up (the next
+    /// song's prefetch, then skipping to it) waits for that lookup instead of starting another.</summary>
+    public static Task<SongStory> GetStoryAsync(string artist, string title, string album, int durationSeconds)
     {
         var key = Key(artist, title);
         lock (s_memory)
+        {
             if (s_memory.TryGetValue(key, out var known))
-                return known;
+                return Task.FromResult(known);
+            if (s_pending.TryGetValue(key, out var running))
+                return running;
+            var task = FetchAsync(key, artist, title, album, durationSeconds);
+            s_pending[key] = task;
+            _ = task.ContinueWith(_ =>
+            {
+                lock (s_memory)
+                    s_pending.Remove(key);
+            }, TaskScheduler.Default);
+            return task;
+        }
+    }
+
+    private static async Task<SongStory> FetchAsync(string key, string artist, string title, string album, int durationSeconds)
+    {
+        var cancellationToken = CancellationToken.None;
         if (ReadCache(key) is { } cached)
         {
             lock (s_memory)
@@ -146,6 +166,54 @@ public static partial class SongStoryClient
         }
         return story;
     }
+
+    // ---- the highlight ----
+
+    // Phrases that mark the kind of fact liner notes lead with: how a song came about, what
+    // almost happened, what it's built on, how big it got.
+    private static readonly (string Phrase, int Weight)[] StoryPhrases =
+    [
+        ("initially", 3), ("originally", 3), ("did not want", 4), ("didn't want", 4), ("disliked", 3), ("almost", 3),
+        ("nearly", 2), ("inspired by", 3), ("inspiration", 3), ("written about", 3), ("wrote the song", 3), ("named after", 3),
+        ("dedicated to", 3), ("in memory of", 3), ("tribute to", 2), ("banned", 3), ("improvised", 3), ("one take", 3),
+        ("first take", 3), ("rejected", 2), ("refused", 2), ("accident", 2), ("samples", 2), ("sampled", 2), ("cover of", 2),
+        ("billion", 2), ("number one", 2), ("number two", 1), ("grammy", 2), ("signature song", 2), ("highest", 1),
+        ("written in", 2), ("recorded in", 1), ("only song", 2), ("last song", 2), ("first song", 2),
+        ("topped", 2), ("best-selling", 2), ("most expensive", 3), ("interpolat", 2), ("wrote", 2), ("about his", 2),
+        ("about her", 2), ("about their", 2), ("story", 1), ("legend", 1), ("controvers", 2), ("lawsuit", 2),
+    ];
+
+    /// <summary>The most story-like sentence of the intro ("Bennington said he initially disliked
+    /// the song…"), shown as "Did you know?" - null when nothing stands out. Never the opening
+    /// sentence, which only says what the song is.</summary>
+    public static string? PickHighlight(IReadOnlyList<string> paragraphs)
+    {
+        string? best = null;
+        var bestScore = 2;
+        var first = true;
+        foreach (var paragraph in paragraphs)
+            foreach (var sentence in Sentences().Split(paragraph))
+            {
+                if (first)
+                {
+                    first = false;
+                    continue;
+                }
+                var lower = sentence.ToLowerInvariant();
+                var score = StoryPhrases.Where(p => lower.Contains(p.Phrase)).Sum(p => p.Weight);
+                if (score > bestScore && sentence.Length is > 40 and < 320)
+                {
+                    best = sentence.Trim();
+                    bestScore = score;
+                }
+            }
+        return best;
+    }
+
+    // A sentence ends at ". " / "! " / "? " after a lowercase letter, digit or bracket and before a
+    // capital or a quote - so "the U.S. Billboard Hot 100" stays one sentence.
+    [GeneratedRegex(@"(?<=[a-z0-9)\]][.!?][""”]?)\s+(?=[A-Z""“])")]
+    private static partial Regex Sentences();
 
     // ---- MusicBrainz ----
 

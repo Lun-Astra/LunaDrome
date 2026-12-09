@@ -27,6 +27,8 @@ public class Preferences
     /// <summary>When the last song in the queue starts (repeat off), songs like it are added so the music keeps going.</summary>
     public bool Autoplay { get; set; } = true;
     public bool OnlineLyrics { get; set; } = true;
+    /// <summary>The full-screen player's tab chosen last: Queue, Lyrics, Story or Visualizer.</summary>
+    public string PlayerTab { get; set; } = "Queue";
     public bool CheckForUpdates { get; set; } = true;
     /// <summary>Show the playing song on the user's Discord profile (desktop). Off by default.</summary>
     public bool DiscordPresence { get; set; }

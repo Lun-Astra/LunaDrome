@@ -220,7 +220,14 @@ public sealed partial class MainPage : Page
             if (e.PropertyName == nameof(HomeLayout.GenreTilesPerRow))
                 BindHomeGenres();
         };
-        QueueTabButton.IsChecked = true;
+        // The tab chosen last time (Queue the first time).
+        (_prefs.PlayerTab switch
+        {
+            "Lyrics" => LyricsTabButton,
+            "Story" => StoryTabButton,
+            "Visualizer" => VisualizerTabButton,
+            _ => QueueTabButton,
+        }).IsChecked = true;
 
         _initialized = true;
 
@@ -2322,6 +2329,11 @@ public sealed partial class MainPage : Page
         LyricsPanelView.Visibility = panel == "Lyrics" ? Visibility.Visible : Visibility.Collapsed;
         VisualizerPanelView.Visibility = panel == "Visualizer" ? Visibility.Visible : Visibility.Collapsed;
         StoryPanelView.Visibility = panel == "Story" ? Visibility.Visible : Visibility.Collapsed;
+        if (_initialized && _prefs.PlayerTab != panel)
+        {
+            _prefs.PlayerTab = panel;
+            PreferencesService.SaveInBackground(_prefs);
+        }
         UpdateVisualizerCaptureState();
         if (panel == "Story")
             _ = LoadStoryForCurrentSongAsync();
@@ -2598,6 +2610,8 @@ public sealed partial class MainPage : Page
 
     private void LyricsTimer_Tick(object? sender, object e)
     {
+        if (_songMap != null && StoryShown && _isPlaying && !JamOwnsPlayback && _loadedEntry != null && _loadedEntry == _current)
+            UpdateSongMap(_player.PlaybackSession.Position);
         var onScreen = (FullScreenPlayerOverlay.Visibility == Visibility.Visible && LyricsPanelView.Visibility == Visibility.Visible)
                        || (QueueSidePanel.Visibility == Visibility.Visible && SideLyricsPanel.Visibility == Visibility.Visible)
                        || CompactPlayerView.Visibility == Visibility.Visible;
