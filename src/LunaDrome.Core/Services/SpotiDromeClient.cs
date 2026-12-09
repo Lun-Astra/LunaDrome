@@ -114,6 +114,8 @@ public class SpotiDromeClient
     // Downloads are started server-side and polled, so no request here should take long -
     // except search, which runs yt-dlp too (~5-15s).
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(45) };
+    // Replacing a wrong song answers only once it's downloaded and synced (1-3 minutes).
+    private readonly HttpClient _slowHttp = new() { Timeout = TimeSpan.FromMinutes(6) };
 
     /// <summary>Base API URL, e.g. http://192.168.1.20:8080/api; empty = not configured.</summary>
     public string BaseUrl { get; private set; } = "";
@@ -141,7 +143,8 @@ public class SpotiDromeClient
     {
         BaseUrl = NormalizeUrl(url ?? "");
         var key = (apiKey ?? "").Trim();
-        _http.DefaultRequestHeaders.Authorization = key.Length > 0 ? new AuthenticationHeaderValue("Bearer", key) : null;
+        _http.DefaultRequestHeaders.Authorization = _slowHttp.DefaultRequestHeaders.Authorization =
+            key.Length > 0 ? new AuthenticationHeaderValue("Bearer", key) : null;
     }
 
     private const string NeedKeyMessage =
@@ -293,6 +296,42 @@ public class SpotiDromeClient
     /// takes the star off, "reject" deletes it right away and it's never picked again.</summary>
     public Task DiscoverFeedbackAsync(string songId, string action) =>
         PostCheckedAsync("discover/feedback", new Dictionary<string, object?> { ["song_id"] = songId, ["action"] = action });
+
+    /// <summary>Replaces a library song that plays the wrong audio with <paramref name="url"/>:
+    /// SpotiDrome deletes the file at Album/Artist - Title.flac, downloads the link, tags it like
+    /// the old one and syncs it to Navidrome. Returns SpotiDrome's message; throws when it fails.</summary>
+    public async Task<string> ReplaceWrongSongAsync(string artist, string title, string album, string? albumArtist,
+        int durationSeconds, string url)
+    {
+        using var response = await _slowHttp.PostAsJsonAsync($"{BaseUrl}/track/flag-wrong", new Dictionary<string, object?>
+        {
+            ["artist"] = artist,
+            ["name"] = title,
+            ["album"] = album,
+            ["album_artist"] = string.IsNullOrEmpty(albumArtist) ? null : albumArtist,
+            ["duration_ms"] = durationSeconds * 1000,
+            ["url"] = url,
+        });
+        if (response.StatusCode == HttpStatusCode.Forbidden)
+            throw new HttpRequestException("SpotiDrome doesn't let LunaDrome replace songs yet - update SpotiDrome.", null, response.StatusCode);
+        if (AuthProblem(response.StatusCode) is { } problem)
+            throw new HttpRequestException(problem, null, response.StatusCode);
+        var text = await response.Content.ReadAsStringAsync();
+        string? message = null;
+        var success = false;
+        try
+        {
+            using var doc = JsonDocument.Parse(text);
+            var root = doc.RootElement;
+            success = root.TryGetProperty("success", out var ok) && ok.ValueKind == JsonValueKind.True;
+            message = root.TryGetProperty("message", out var m) ? m.GetString()
+                : root.TryGetProperty("error", out var e) ? e.GetString() : null;
+        }
+        catch (JsonException) { }
+        if (!response.IsSuccessStatusCode || !success)
+            throw new HttpRequestException(message ?? $"SpotiDrome answered {(int)response.StatusCode}.", null, response.StatusCode);
+        return message ?? "Replaced";
+    }
 
     private async Task PostCheckedAsync(string path, Dictionary<string, object?> body)
     {

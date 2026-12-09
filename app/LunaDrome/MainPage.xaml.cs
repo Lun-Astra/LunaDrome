@@ -1866,6 +1866,7 @@ public sealed partial class MainPage : Page
         AddJamMenuItem(flyout, () => Task.FromResult(new List<Song> { song }));
         AddFavoriteToggle(flyout, song);
         AddDownloadMenuItem(flyout, new List<Song> { song });
+        AddWrongSongMenuItem(flyout, song);
         RichMenu.SetHeader(flyout, song.CoverArtUrl, song.Title,
             song.Artists.Count > 1 ? string.Join(", ", song.Artists.Select(a => a.Name)) : song.ArtistName);
         return flyout;
