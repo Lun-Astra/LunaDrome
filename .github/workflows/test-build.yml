@@ -1,6 +1,8 @@
-# LunaDrome Test: a side-by-side Windows build of the `dev` branch, made on every push to it.
+# LunaDrome Test: side-by-side Windows and Android builds of the `dev` branch, made on every push to it.
 # Builds LunaDrome-Test-Setup-<version>-test.<run>.exe (orange icon, installs to its own folder as
-# "LunaDrome Test", runs beside the real app, no auto-updates) and replaces the `test` pre-release.
+# "LunaDrome Test", runs beside the real app, no auto-updates) and LunaDrome-Test-<version>-test.<run>.apk
+# (app id com.lunastra.lunadrome.test, so it installs beside the real app too) and replaces the
+# `test` pre-release.
 # Pre-releases are invisible to the real app's updater (it asks GitHub for the latest release).
 name: Test build
 
@@ -50,14 +52,56 @@ jobs:
           path: installer/output/*.exe
           retention-days: 7
 
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android workload
+        run: dotnet workload install android
+      - name: Signing key
+        run: echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/lunadrome.p12"
+      - name: Build signed APK (test flavor)
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        # The run number is the version code, so each newer test APK installs over the last one.
+        run: >
+          dotnet publish ${{ env.PROJECT }} -f net10.0-android -c Release -o publish/android
+          -p:EnableAndroid=true
+          -p:LunaTest=true
+          -p:AndroidPackageFormat=apk
+          -p:ApplicationVersion=${{ github.run_number }}
+          -p:AndroidKeyStore=true
+          -p:AndroidSigningKeyStore="$RUNNER_TEMP/lunadrome.p12"
+          -p:AndroidSigningKeyAlias=lunadrome
+          -p:AndroidSigningStorePass=env:KS_PASS
+          -p:AndroidSigningKeyPass=env:KS_PASS
+      - name: Name the APK
+        run: |
+          base=$(grep -oP '(?<=<ApplicationDisplayVersion>)[^<]+' ${{ env.PROJECT }})
+          mkdir -p dist
+          cp "$(ls publish/android/*-Signed.apk | head -1)" "dist/LunaDrome-Test-$base-test.${{ github.run_number }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-test
+          path: dist/*.apk
+          retention-days: 7
+
   release:
     if: github.ref == 'refs/heads/dev'
-    needs: windows
+    needs: [windows, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: windows-test
+          pattern: '*-test'
+          merge-multiple: true
           path: dist
       - name: Replace the test pre-release
         env:
@@ -65,6 +109,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release delete test --cleanup-tag -y || true
-          gh release create test dist/*.exe --prerelease --target "$GITHUB_SHA" \
+          gh release create test dist/*.exe dist/*.apk --prerelease --target "$GITHUB_SHA" \
             --title "LunaDrome Test ${{ needs.windows.outputs.version }}" \
-            --notes "Test build of \`${GITHUB_SHA::7}\` (branch \`dev\`). Installs as **LunaDrome Test** next to the normal LunaDrome (orange icon, own folder and Start menu entry) and shares its login and settings. It doesn't update itself: download the newest setup from here."
+            --notes "Test build of \`${GITHUB_SHA::7}\` (branch \`dev\`). Installs as **LunaDrome Test** next to the normal LunaDrome (orange icon, own folder and Start menu entry) and shares its login and settings. The APK installs as **LunaDrome Test** next to the normal Android app (log in once). Neither updates itself: download the newest build from here."
