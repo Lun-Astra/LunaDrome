@@ -144,7 +144,7 @@ public class LunaMediaService : MediaBrowserServiceCompat
                 _wakeLock.Acquire();
             }
 #pragma warning disable CA1422, CS0618   // FullHighPerf is deprecated on Android 14 but still keeps Wi-Fi from dozing
-            _wifiLock ??= ((WifiManager?)ApplicationContext?.GetSystemService(WifiService))?.CreateWifiLock(WifiMode.FullHighPerf, "LunaDrome:playback");
+            _wifiLock ??= ((WifiManager?)ApplicationContext?.GetSystemService(WifiService))?.CreateWifiLock(Android.Net.WifiMode.FullHighPerf, "LunaDrome:playback");
 #pragma warning restore CA1422, CS0618
             if (_wifiLock is { IsHeld: false })
             {
