@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.Net.Wifi;
 using Android.OS;
 using Android.Runtime;
 using Android.Support.V4.Media;
@@ -26,6 +27,16 @@ public class LunaMediaService : MediaBrowserServiceCompat
 
     private static LunaMediaService? s_running;
     private bool _foreground;
+
+    // #43: with the screen off, the phone could fall asleep in the gap between two songs (no
+    // audio playing, the next stream not open yet) and only woke up a minute or more later, or
+    // when a button was pressed. So the CPU and Wi-Fi stay awake while music plays, and for a
+    // while after it stops, which covers that gap.
+    private static readonly TimeSpan AwakeAfterStop = TimeSpan.FromSeconds(30);
+    private PowerManager.WakeLock? _wakeLock;
+    private WifiManager.WifiLock? _wifiLock;
+    private readonly Handler _handler = new(Looper.MainLooper!);
+    private Java.Lang.IRunnable? _releaseAwake;
 
     /// <summary>Music is playing (the service is in the foreground).</summary>
     public static bool IsPlaying => s_running?._foreground == true;
@@ -95,6 +106,7 @@ public class LunaMediaService : MediaBrowserServiceCompat
             if (_foreground || playing == null)
                 StopForegroundCompat(removeNotification: true);
             _foreground = false;
+            ReleaseAwakeSoon();
             return;
         }
 
@@ -103,14 +115,74 @@ public class LunaMediaService : MediaBrowserServiceCompat
         {
             StartForegroundCompat(notification);
             _foreground = true;
+            StayAwake();
         }
         else
         {
             if (_foreground)
                 StopForegroundCompat(removeNotification: false);
             _foreground = false;
+            ReleaseAwakeSoon();
             var manager = (NotificationManager?)GetSystemService(NotificationService);
             manager?.Notify(AndroidMediaControls.NotificationId, notification);
+        }
+    }
+
+    private void StayAwake()
+    {
+        if (_releaseAwake != null)
+        {
+            _handler.RemoveCallbacks(_releaseAwake);
+            _releaseAwake = null;
+        }
+        try
+        {
+            _wakeLock ??= ((PowerManager?)GetSystemService(PowerService))?.NewWakeLock(WakeLockFlags.Partial, "LunaDrome:playback");
+            if (_wakeLock is { IsHeld: false })
+            {
+                _wakeLock.SetReferenceCounted(false);
+                _wakeLock.Acquire();
+            }
+#pragma warning disable CA1422, CS0618   // FullHighPerf is deprecated on Android 14 but still keeps Wi-Fi from dozing
+            _wifiLock ??= ((WifiManager?)ApplicationContext?.GetSystemService(WifiService))?.CreateWifiLock(WifiMode.FullHighPerf, "LunaDrome:playback");
+#pragma warning restore CA1422, CS0618
+            if (_wifiLock is { IsHeld: false })
+            {
+                _wifiLock.SetReferenceCounted(false);
+                _wifiLock.Acquire();
+            }
+        }
+        catch (Exception ex)
+        {
+            AndroidLog.Write($"keeping the phone awake: {ex.Message}");
+        }
+    }
+
+    private void ReleaseAwakeSoon()
+    {
+        if (_releaseAwake != null || (_wakeLock?.IsHeld != true && _wifiLock?.IsHeld != true))
+            return;
+        _releaseAwake = new Java.Lang.Runnable(() =>
+        {
+            _releaseAwake = null;
+            if (!_foreground)
+                ReleaseAwake();
+        });
+        _handler.PostDelayed(_releaseAwake, (long)AwakeAfterStop.TotalMilliseconds);
+    }
+
+    private void ReleaseAwake()
+    {
+        try
+        {
+            if (_wakeLock?.IsHeld == true)
+                _wakeLock.Release();
+            if (_wifiLock?.IsHeld == true)
+                _wifiLock.Release();
+        }
+        catch (Exception ex)
+        {
+            AndroidLog.Write($"letting the phone sleep: {ex.Message}");
         }
     }
 
@@ -140,6 +212,9 @@ public class LunaMediaService : MediaBrowserServiceCompat
     {
         if (s_running == this)
             s_running = null;
+        if (_releaseAwake != null)
+            _handler.RemoveCallbacks(_releaseAwake);
+        ReleaseAwake();
         base.OnDestroy();
     }
 
