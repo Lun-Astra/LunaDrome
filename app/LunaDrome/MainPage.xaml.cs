@@ -184,6 +184,7 @@ public sealed partial class MainPage : Page
         InitOffline();
         ApplyAppearance();
         PageRoot.SizeChanged += PageRoot_SizeChangedForBackdrop;
+        ConnectDesktopBack();
         InitSearch();
         InitJam();
         _client.StreamQuality = _prefs.StreamQuality;

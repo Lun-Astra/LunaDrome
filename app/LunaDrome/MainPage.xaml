@@ -804,6 +804,13 @@
               <Grid Margin="8,0,0,16">
                 <TextBlock Text="LUNADROME" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"
                            VerticalAlignment="Center"/>
+                <!-- Back (#45): one page back, like the mouse's back button and Alt+Left. MainPage.Back.cs. -->
+                <Button x:Name="BackButton" Style="{StaticResource IconButtonStyle}" Width="30" Height="30" Margin="0,0,34,0"
+                        HorizontalAlignment="Right" Click="BackButton_Click" IsEnabled="False"
+                        AutomationProperties.Name="Back" ToolTipService.ToolTip="Back (Alt+Left)">
+                  <Path Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                        StrokeLineJoin="Round" Data="M9,2 L3,8 L9,14 M3,8 L15,8" Width="16" Height="16"/>
+                </Button>
                 <!-- Settings (#15): a gear drawn from strokes (no icon glyphs in this app). -->
                 <Button x:Name="SettingsButton" Style="{StaticResource IconButtonStyle}" Width="30" Height="30"
                         HorizontalAlignment="Right" Click="SettingsButton_Click"

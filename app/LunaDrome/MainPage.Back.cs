@@ -26,6 +26,83 @@ public sealed partial class MainPage
                 _backHistory.RemoveAt(0);
         }
         _currentPageReopen = reopen;
+        UpdateBackButton();
+    }
+
+    // ----- #45: back on the desktop too (Android has its own back button) -----
+
+    private bool _altDown;
+
+    private void UpdateBackButton()
+    {
+        BackButton.IsEnabled = _backHistory.Count > 0;
+        BackButton.Opacity = BackButton.IsEnabled ? 1 : 0.35;
+    }
+
+    private void ConnectDesktopBack()
+    {
+        if (OperatingSystem.IsAndroid())
+        {
+            BackButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+        // handledEventsToo: a list or button under the mouse shouldn't swallow the back button.
+        PageRoot.AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) =>
+        {
+            if (e.GetCurrentPoint(PageRoot).Properties.IsXButton1Pressed)
+            {
+                DesktopBack();
+                e.Handled = true;
+            }
+        }), true);
+        // The window's own key events: those also arrive when nothing has the focus (after a click
+        // on an album card, say), which the page's never do. The page's are the fallback.
+        if (Windows.UI.Core.CoreWindow.GetForCurrentThread() is { } window)
+        {
+            window.KeyDown += (_, e) =>
+            {
+                if (e.VirtualKey == Windows.System.VirtualKey.Left && _altDown && !e.Handled)
+                {
+                    DesktopBack();
+                    e.Handled = true;
+                }
+                else if (e.VirtualKey is Windows.System.VirtualKey.Menu or Windows.System.VirtualKey.LeftMenu or Windows.System.VirtualKey.RightMenu)
+                    _altDown = true;
+            };
+            window.KeyUp += (_, e) =>
+            {
+                if (e.VirtualKey is Windows.System.VirtualKey.Menu or Windows.System.VirtualKey.LeftMenu or Windows.System.VirtualKey.RightMenu)
+                    _altDown = false;
+            };
+            return;   // the page's events below would go back a second time
+        }
+        PageRoot.AddHandler(KeyDownEvent, new KeyEventHandler((_, e) =>
+        {
+            if (e.Key is Windows.System.VirtualKey.Menu or Windows.System.VirtualKey.LeftMenu or Windows.System.VirtualKey.RightMenu)
+                _altDown = true;
+            else if (e.Key == Windows.System.VirtualKey.Left && _altDown)
+            {
+                DesktopBack();
+                e.Handled = true;
+            }
+        }), true);
+        PageRoot.AddHandler(KeyUpEvent, new KeyEventHandler((_, e) =>
+        {
+            if (e.Key is Windows.System.VirtualKey.Menu or Windows.System.VirtualKey.LeftMenu or Windows.System.VirtualKey.RightMenu)
+                _altDown = false;
+        }), true);
+    }
+
+    private void BackButton_Click(object sender, RoutedEventArgs e) => DesktopBack();
+
+    // Keys only reach the page through the focused element, and the page that had it may have just
+    // been hidden: put the focus on the back button (or the gear once there's no more history),
+    // so Alt+Left keeps working.
+    private void DesktopBack()
+    {
+        HandleBack();
+        if (XamlRoot != null && FocusManager.GetFocusedElement(XamlRoot) is not TextBox)
+            _ = BackButton.IsEnabled ? BackButton.Focus(FocusState.Programmatic) : SettingsButton.Focus(FocusState.Programmatic);
     }
 
     // A nav item that's already checked doesn't raise Checked again, so uncheck it first.
@@ -88,6 +165,7 @@ public sealed partial class MainPage
 
         var reopen = _backHistory[^1];
         _backHistory.RemoveAt(_backHistory.Count - 1);
+        UpdateBackButton();
         _navigatingBack = true;
         try
         {
