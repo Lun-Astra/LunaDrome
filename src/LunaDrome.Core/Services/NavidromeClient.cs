@@ -273,6 +273,7 @@ public class NavidromeClient
     }
 
     private List<string>? _searchNames;
+    private FuzzySearch.WordIndex? _searchWords;
     private DateTime _searchNamesAt;
 
     /// <summary>The search bar's fallback for a query with a typo ("iron maden"): search3 only
@@ -292,7 +293,18 @@ public class NavidromeClient
                 .Where(n => !string.IsNullOrWhiteSpace(n))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
+            _searchWords = new FuzzySearch.WordIndex(songs.Select(s => string.Join(' ',
+                new[] { s.ArtistName, s.AlbumArtistName, s.AlbumName, s.Title }.Concat(s.Artists.Select(a => a.Name)))));
             _searchNamesAt = DateTime.UtcNow;
+        }
+
+        // First each misspelled word fixed on its own ("linkin prk", "iron maiden fearr"), searched
+        // the normal way; if that finds nothing, the closest whole names as before.
+        if (_searchWords != null && FuzzySearch.CorrectQuery(query, _searchWords) is { } corrected)
+        {
+            var (a, al, so) = await SearchAsync(corrected, artistCount, albumCount, songCount);
+            if (a.Count + al.Count + so.Count > 0)
+                return ([corrected], a, al, so);
         }
 
         var matches = FuzzySearch.BestMatches(query, _searchNames);
