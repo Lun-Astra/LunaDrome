@@ -45,6 +45,7 @@ public static class Motion
             element.AddHandler(UIElement.PointerPressedEvent, PressedHandler, true);
             element.AddHandler(UIElement.PointerReleasedEvent, ReleasedHandler, true);
             element.AddHandler(UIElement.PointerCaptureLostEvent, ReleasedHandler, true);
+            element.AddHandler(UIElement.PointerCanceledEvent, ReleasedHandler, true); // a row/page scroll took the touch
             element.AddHandler(UIElement.PointerExitedEvent, ReleasedHandler, true);
         }
         else
@@ -52,6 +53,7 @@ public static class Motion
             element.RemoveHandler(UIElement.PointerPressedEvent, PressedHandler);
             element.RemoveHandler(UIElement.PointerReleasedEvent, ReleasedHandler);
             element.RemoveHandler(UIElement.PointerCaptureLostEvent, ReleasedHandler);
+            element.RemoveHandler(UIElement.PointerCanceledEvent, ReleasedHandler);
             element.RemoveHandler(UIElement.PointerExitedEvent, ReleasedHandler);
         }
     }

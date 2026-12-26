@@ -13,6 +13,16 @@ public partial class App : Application
     public App()
     {
         this.InitializeComponent();
+
+        // Home rows (CarouselScrollViewerStyle) only scroll with their ‹ › arrows, so the mouse
+        // wheel scrolls the page on a computer. On a phone that meant a row couldn't be swiped,
+        // only tapped: there the rows scroll with a finger too.
+        if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
+        {
+            var touch = new Style(typeof(ScrollViewer)) { BasedOn = (Style)Resources["CarouselScrollViewerStyle"] };
+            touch.Setters.Add(new Setter(ScrollViewer.HorizontalScrollModeProperty, ScrollMode.Enabled));
+            Resources["CarouselScrollViewerStyle"] = touch;
+        }
     }
 
     protected Window? MainWindow { get; private set; }
