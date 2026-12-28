@@ -184,6 +184,7 @@ public sealed partial class MainPage : Page
         InitOffline();
         ApplyAppearance();
         PageRoot.SizeChanged += PageRoot_SizeChangedForBackdrop;
+        ConnectDesktopBack();
         InitSearch();
         InitJam();
         _client.StreamQuality = _prefs.StreamQuality;
@@ -347,6 +348,8 @@ public sealed partial class MainPage : Page
         DiscordPresenceCheck.IsChecked = _prefs.DiscordPresence;
         DiscordAlbumArtCheck.IsChecked = _prefs.DiscordAlbumArt;
         DiscordAlbumArtCheck.IsEnabled = _prefs.DiscordPresence;
+        DiscordLinksCheck.IsChecked = _prefs.DiscordLinks;
+        DiscordLinksCheck.IsEnabled = _prefs.DiscordPresence;
         DiscordPresenceSetting.Visibility = OperatingSystem.IsAndroid() ? Visibility.Collapsed : Visibility.Visible;
         CassettePlayerCheck.IsChecked = _prefs.CassettePlayer;
         CassettePlayerSetting.Visibility = OperatingSystem.IsAndroid() || OperatingSystem.IsIOS() ? Visibility.Visible : Visibility.Collapsed;
@@ -623,13 +626,17 @@ public sealed partial class MainPage : Page
         _prefs.CheckForUpdates = AutoUpdateCheck.IsChecked == true;
         _prefs.DiscordPresence = DiscordPresenceCheck.IsChecked == true;
         _prefs.DiscordAlbumArt = DiscordAlbumArtCheck.IsChecked == true;
+        _prefs.DiscordLinks = DiscordLinksCheck.IsChecked == true;
         PreferencesService.Save(_prefs);
         DiscordAlbumArtCheck.IsEnabled = _prefs.DiscordPresence;
+        DiscordLinksCheck.IsEnabled = _prefs.DiscordPresence;
         if (_discord != null)
         {
             _discord.Enabled = _prefs.DiscordPresence;
             _discord.ShowAlbumArt = _prefs.DiscordAlbumArt;
+            _discord.ShowLinks = _prefs.DiscordLinks;
             _discord.Refresh();
+            UpdateDiscordJam();
         }
 
         if (!_prefs.PrefetchNextTrack)
@@ -3162,6 +3169,7 @@ public sealed partial class MainPage : Page
         {
             Enabled = _prefs.DiscordPresence,
             ShowAlbumArt = _prefs.DiscordAlbumArt,
+            ShowLinks = _prefs.DiscordLinks,
         };
 #endif
         _osMediaControls = MediaControls.Create();

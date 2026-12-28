@@ -83,6 +83,32 @@ public class SpotiDromeSearchResult
     public List<SpotiDromeTrack> Videos { get; set; } = new();
 }
 
+/// <summary>GET /search/lyrics: library songs whose lyrics hold the query (SpotiDrome keeps an
+/// index of the library's lyrics from LRCLIB, filled in the background).</summary>
+public class SpotiDromeLyricsResult
+{
+    public List<SpotiDromeLyricsHit> Results { get; set; } = new();
+    /// <summary>Songs looked up so far, and how many of those have lyrics.</summary>
+    public int Indexed { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("with_lyrics")]
+    public int WithLyrics { get; set; }
+    /// <summary>Still fetching lyrics for songs (the first time that takes a few hours).</summary>
+    public bool Updating { get; set; }
+}
+
+public class SpotiDromeLyricsHit
+{
+    /// <summary>The Navidrome song id.</summary>
+    public string Id { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Artist { get; set; } = "";
+    public string Album { get; set; } = "";
+    /// <summary>The lyric line that matched best.</summary>
+    public string Line { get; set; } = "";
+    /// <summary>The query's words appear in this order (not just most of them).</summary>
+    public bool Exact { get; set; }
+}
+
 /// <summary>A SpotiDrome download job (GET /jobs/&lt;id&gt;).</summary>
 public class SpotiDromeJob
 {
@@ -213,6 +239,12 @@ public class SpotiDromeClient
     {
         var json = await GetStringCheckedAsync($"{BaseUrl}/search?q={Uri.EscapeDataString(query)}&limit=12", cancellationToken);
         return JsonSerializer.Deserialize<SpotiDromeSearchResult>(json, JsonOptions) ?? new();
+    }
+
+    public async Task<SpotiDromeLyricsResult> SearchLyricsAsync(string query, CancellationToken cancellationToken = default)
+    {
+        var json = await GetStringCheckedAsync($"{BaseUrl}/search/lyrics?q={Uri.EscapeDataString(query)}&limit=20", cancellationToken);
+        return JsonSerializer.Deserialize<SpotiDromeLyricsResult>(json, JsonOptions) ?? new();
     }
 
     public async Task<SpotiDromeAlbum> GetAlbumAsync(string browseId)

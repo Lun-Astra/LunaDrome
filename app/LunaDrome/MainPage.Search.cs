@@ -137,6 +137,8 @@ public sealed partial class MainPage
         SetSpotiDromeExpanded(false);
         YtSongsList.ItemsSource = YtVideosList.ItemsSource = null;
         YtAlbumsList.ItemsSource = null;
+        SearchLyricsSection.Visibility = Visibility.Collapsed;
+        SearchLyricsList.ItemsSource = null;
 
         // Ask SpotiDrome right away, alongside the library search: it keeps the results for a
         // few minutes, so opening "Download via SpotiDrome" afterwards shows them at once.
@@ -147,7 +149,15 @@ public sealed partial class MainPage
             _ = _ytPrefetch.ContinueWith(t => _ = t.Exception, TaskScheduler.Default); // a failure shows when it's opened
         }
 
+        // Lyrics at the same time (SpotiDrome's index; a line has at least two words).
+        var lyrics = _spotiDrome.IsConfigured && query.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 2
+            ? SearchLyricsAsync(query)
+            : Task.FromResult<(List<Song>, string?)>(([], null));
+
         var found = await RunLibrarySearchAsync(query, token);
+        if (token != _searchToken)
+            return;
+        found += await ShowLyricsResultsAsync(lyrics, token);
         if (token != _searchToken)
             return;
 
@@ -205,6 +215,56 @@ public sealed partial class MainPage
             SearchLibraryStatusText.Text = $"Library search failed: {ex.Message}";
             return 0;
         }
+    }
+
+    /// <summary>Library songs whose lyrics hold the query, each with the line that matched, plus a
+    /// note while SpotiDrome is still collecting lyrics. Failures just mean no lyrics section.</summary>
+    private async Task<(List<Song> Songs, string? Note)> SearchLyricsAsync(string query)
+    {
+        try
+        {
+            var result = await _spotiDrome.SearchLyricsAsync(query);
+            var songs = await Task.WhenAll(result.Results.Select(async hit =>
+            {
+                try
+                {
+                    var song = await _client.GetSongAsync(hit.Id);
+                    if (song != null)
+                        song.LyricLine = hit.Line;
+                    return song;
+                }
+                catch
+                {
+                    return null; // gone from the library since it was indexed
+                }
+            }));
+            var note = result.Updating
+                ? $"Still collecting lyrics: {result.Indexed} songs checked so far, so some songs can't be found by their lyrics yet."
+                : null;
+            return (songs.OfType<Song>().ToList(), note);
+        }
+        catch
+        {
+            return ([], null); // SpotiDrome unreachable or too old for lyrics search
+        }
+    }
+
+    /// <summary>Fills "In the lyrics" (songs already under Songs left out); returns how many.</summary>
+    private async Task<int> ShowLyricsResultsAsync(Task<(List<Song> Songs, string? Note)> lyrics, int token)
+    {
+        var (songs, note) = await lyrics;
+        if (token != _searchToken)
+            return 0;
+        var shown = (SearchSongsList.ItemsSource as IEnumerable<Song>)?.Select(s => s.Id).ToHashSet() ?? [];
+        songs = songs.Where(s => !shown.Contains(s.Id)).ToList();
+        PopulateSongArt(songs);
+        SearchLyricsList.ItemsSource = songs;
+        SearchLyricsNote.Text = note ?? "";
+        SearchLyricsNote.Visibility = note != null ? Visibility.Visible : Visibility.Collapsed;
+        SearchLyricsSection.Visibility = songs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (songs.Count > 0)
+            SearchLibraryStatusText.Visibility = Visibility.Collapsed; // not "Nothing in your library matches"
+        return songs.Count;
     }
 
     private async void SearchArtist_Tapped(object sender, TappedRoutedEventArgs e)

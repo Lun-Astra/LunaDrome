@@ -122,6 +122,84 @@ public static class FuzzySearch
         return prev[b.Length];
     }
 
+    /// <summary>The words a library contains, for <see cref="CorrectQuery"/>: one entry per song
+    /// with its artist, album and title together, the way Navidrome's own search sees them.</summary>
+    public sealed class WordIndex
+    {
+        internal readonly List<HashSet<string>> Documents;
+        internal readonly Dictionary<string, int> Counts = new(StringComparer.Ordinal);
+
+        public WordIndex(IEnumerable<string> documents)
+        {
+            Documents = documents.Select(d => new HashSet<string>(Words(d), StringComparer.Ordinal))
+                .Where(d => d.Count > 0).ToList();
+            foreach (var word in Documents.SelectMany(d => d))
+                Counts[word] = Counts.GetValueOrDefault(word) + 1;
+        }
+    }
+
+    /// <summary>
+    /// The query with each misspelled word swapped for the library word it most likely meant, or
+    /// null when nothing needed fixing or a word has no close match. Unlike <see cref="BestMatches"/>
+    /// this works word by word, so artist and song mixed ("iron maiden fearr"), a short word
+    /// ("linkin prk") and words typed together ("ironmaiden") are fixed too. A word that is the
+    /// start of a library word counts as right: Navidrome finds that while it's being typed.
+    /// </summary>
+    public static string? CorrectQuery(string query, WordIndex index)
+    {
+        var queryWords = Words(query);
+        if (queryWords.Count == 0 || index.Counts.Count == 0)
+            return null;
+
+        var known = new HashSet<string>(queryWords.Where(index.Counts.ContainsKey), StringComparer.Ordinal);
+        var result = new List<string>();
+        var changed = false;
+        foreach (var q in queryWords)
+        {
+            if (known.Contains(q) || index.Counts.Keys.Any(w => w.StartsWith(q, StringComparison.Ordinal)))
+            {
+                result.Add(q);
+                continue;
+            }
+
+            var candidates = new List<(string Text, int Distance)>();
+            // Two words typed together: "ironmaiden" = "iron maiden".
+            for (var k = 2; k <= q.Length - 2; k++)
+                if (index.Counts.ContainsKey(q[..k]) && index.Counts.ContainsKey(q[k..]))
+                    candidates.Add(($"{q[..k]} {q[k..]}", 0));
+            // A typo; a 3-letter word only gets one with other words beside it ("prk" in "linkin prk"),
+            // alone it would match far too much.
+            var allowed = q.Length <= 3 ? (queryWords.Count > 1 ? 1 : 0) : q.Length <= 5 ? 1 : q.Length <= 9 ? 2 : 3;
+            if (allowed > 0)
+                foreach (var word in index.Counts.Keys)
+                    if (Math.Abs(word.Length - q.Length) <= allowed)
+                    {
+                        var d = Distance(q, word, allowed);
+                        if (d <= allowed)
+                            candidates.Add((word, d));
+                    }
+            if (candidates.Count == 0)
+                return null;
+
+            // Closest first; between equally close ones, the one that appears in songs together with
+            // the query's other (right) words, then the most common one.
+            var others = known.Where(o => o != q).ToList();
+            int Together(string text)
+            {
+                var parts = text.Split(' ');
+                return index.Documents.Count(doc => parts.All(doc.Contains) && others.All(doc.Contains));
+            }
+            var best = candidates
+                .OrderBy(c => c.Distance)
+                .ThenByDescending(c => Together(c.Text))
+                .ThenByDescending(c => index.Counts.GetValueOrDefault(c.Text))
+                .First();
+            result.Add(best.Text);
+            changed = true;
+        }
+        return changed ? string.Join(' ', result) : null;
+    }
+
     // Lowercase, accents dropped ("Beyoncé" = "beyonce"), apostrophes removed ("don't" = "dont"),
     // anything else that isn't a letter or digit splits words.
     private static List<string> Words(string text) =>

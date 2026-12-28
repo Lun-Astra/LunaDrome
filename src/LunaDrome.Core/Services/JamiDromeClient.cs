@@ -72,6 +72,8 @@ public class JamState
     [JsonPropertyName("now_playing")] public JamItem? NowPlaying { get; set; }
     [JsonPropertyName("playback_started_at")] public double? PlaybackStartedAt { get; set; }
     public bool Paused { get; set; }
+    /// <summary>Guests with the jam open right now.</summary>
+    public int Listeners { get; set; }
     [JsonPropertyName("pause_started_at")] public double? PauseStartedAt { get; set; }
     /// <summary>"host" (someone pressed pause) or "no_speaker" (nobody is playing the jam).</summary>
     [JsonPropertyName("pause_reason")] public string? PauseReason { get; set; }

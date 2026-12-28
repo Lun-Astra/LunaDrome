@@ -30,6 +30,23 @@ public sealed class DiscordMediaControls : IMediaControls
     /// <summary>Album covers instead of the LunaDrome logo (when the server has public links).</summary>
     public bool ShowAlbumArt { get; set; } = true;
 
+    /// <summary>Buttons under the status ("Listen on YouTube Music", in a Jam "Join my Jam") and
+    /// the Jam's listener count next to the album.</summary>
+    public bool ShowLinks { get; set; }
+
+    private bool _inJam;
+    private string? _jamInvite;
+    private int _jamListeners;
+
+    /// <summary>Playing a Jam (inJam), with its invite link for the button once there is one.</summary>
+    public void SetJam(bool inJam, string? inviteUrl, int listeners)
+    {
+        if (_inJam == inJam && _jamInvite == inviteUrl && _jamListeners == listeners)
+            return;
+        (_inJam, _jamInvite, _jamListeners) = (inJam, inviteUrl, listeners);
+        Update();
+    }
+
     public bool Enabled
     {
         get => _presence.Enabled;
@@ -111,7 +128,19 @@ public sealed class DiscordMediaControls : IMediaControls
             _presence.Clear();
             return;
         }
-        _presence.SetPlaying(_song.Title, _song.ArtistName, _song.AlbumName, _position, _duration, ShowAlbumArt ? _coverUrl : null);
+        List<DiscordButton>? buttons = null;
+        string? albumNote = null;
+        if (ShowLinks)
+        {
+            buttons = [new("Listen on YouTube Music",
+                $"https://music.youtube.com/search?q={Uri.EscapeDataString($"{_song.ArtistName} {_song.Title}")}")];
+            if (_inJam && _jamInvite != null)
+                buttons.Add(new("Join my Jam", _jamInvite));
+            if (_inJam)
+                albumNote = _jamListeners > 0 ? $"In a Jam · {_jamListeners} listening" : "In a Jam";
+        }
+        _presence.SetPlaying(_song.Title, _song.ArtistName, _song.AlbumName, _position, _duration, ShowAlbumArt ? _coverUrl : null,
+            buttons, albumNote);
     }
 
     public void Dispose() => _presence.Dispose();
