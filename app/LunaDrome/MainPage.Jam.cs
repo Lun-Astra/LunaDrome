@@ -73,6 +73,66 @@ public sealed partial class MainPage
         _jam.PollSoon();
     }
 
+    // ----- Discord: "Join my Jam" button + listener count (Settings > Discord "With buttons and Jam info") -----
+
+    private string? _discordJamInvite;     // invite link made for the Discord button
+    private DateTime _discordJamInviteAt;  // when it was made (or the last try failed)
+    private bool _discordJamInviteBusy;
+
+    /// <summary>Tells the Discord status whether this device plays a Jam, with an invite link for
+    /// the button (made once, renewed before it runs out) and the listener count. Leaving the Jam
+    /// or turning the option off revokes the link.</summary>
+    private void UpdateDiscordJam()
+    {
+        if (_discord == null)
+            return;
+        var show = JamOwnsPlayback && _prefs.DiscordPresence && _prefs.DiscordLinks;
+        if (!show)
+        {
+            _discord.SetJam(false, null, 0);
+            _discordJamInviteAt = DateTime.MinValue;   // the next Jam gets a new link right away
+            if (_discordJamInvite is { } old)
+            {
+                _discordJamInvite = null;
+                var token = old[(old.LastIndexOf('/') + 1)..];
+                _ = Task.Run(async () =>
+                {
+                    try { await _jam.Client.RevokeInviteAsync(token); }
+                    catch (Exception ex) { Log($"discord: couldn't revoke the jam invite: {ex.Message}"); }
+                });
+            }
+            return;
+        }
+
+        _discord.SetJam(true, _discordJamInvite, _jam.State?.Listeners ?? 0);
+        // A new link when there's none (a failed try waits an hour), or before this one's 12 hours run out.
+        var age = DateTime.UtcNow - _discordJamInviteAt;
+        if (!_discordJamInviteBusy && (_discordJamInvite == null ? age > TimeSpan.FromHours(1) : age > TimeSpan.FromHours(11)))
+            _ = CreateDiscordJamInviteAsync();
+    }
+
+    private async Task CreateDiscordJamInviteAsync()
+    {
+        _discordJamInviteBusy = true;
+        try
+        {
+            var link = await _jam.Client.CreateInviteAsync(TimeSpan.FromHours(12));
+            _discordJamInvite = link;
+            _discordJamInviteAt = DateTime.UtcNow;
+            Log("discord: jam invite made for the Join button");
+        }
+        catch (Exception ex)
+        {
+            Log($"discord: no jam invite for the Join button: {ex.Message}");
+            _discordJamInviteAt = DateTime.UtcNow;   // try again in an hour
+        }
+        finally
+        {
+            _discordJamInviteBusy = false;
+        }
+        UpdateDiscordJam();
+    }
+
     /// <summary>Window closing: hand the jam back (it pauses right away instead of in ~20s).</summary>
     public void ReleaseJamOnExit()
     {
@@ -94,6 +154,7 @@ public sealed partial class MainPage
 
     private void OnJamStateChanged()
     {
+        UpdateDiscordJam();
         FollowTakenOverQueue();
         if (JamOwnsPlayback)
             SyncJamPlayback();
@@ -315,6 +376,7 @@ public sealed partial class MainPage
             return;
         _jamOwnsPlayer = false;
         _jamLoadedItemId = null;
+        UpdateDiscordJam();
         PausePlayer(_player);
         _player.Source = null;
         if (release)

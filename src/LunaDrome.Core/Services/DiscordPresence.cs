@@ -25,7 +25,13 @@ public sealed class DiscordPresence : IDisposable
     private static readonly TimeSpan MinSendGap = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(15);
 
-    private sealed record Activity(string Title, string Artist, string Album, DateTimeOffset Start, DateTimeOffset End, string? ImageUrl);
+    private sealed record Activity(string Title, string Artist, string Album, DateTimeOffset Start, DateTimeOffset End, string? ImageUrl,
+        IReadOnlyList<DiscordButton> Buttons, string? AlbumNote);
+
+    // Set when this Discord refuses a newer field (an older Discord, or a stand-in like arRPC);
+    // the status is then sent again without it.
+    private volatile bool _noStatusDisplay;
+    private volatile bool _noButtons;
 
     // Discord refuses an activity whose image key/URL is longer than this.
     private const int MaxImageLength = 256;
@@ -62,17 +68,27 @@ public sealed class DiscordPresence : IDisposable
     /// <summary>Show a playing song. <paramref name="position"/>/<paramref name="duration"/> set the
     /// progress bar; call again after a seek. <paramref name="imageUrl"/>: a public https image
     /// (the album cover) to show instead of the LunaDrome logo.</summary>
-    public void SetPlaying(string title, string artist, string album, TimeSpan position, TimeSpan duration, string? imageUrl = null)
+    /// <paramref name="buttons"/>: up to two links under the status (others see them, you don't);
+    /// <paramref name="albumNote"/>: added after the album name ("In a Jam · 3 listening").</summary>
+    public void SetPlaying(string title, string artist, string album, TimeSpan position, TimeSpan duration, string? imageUrl = null,
+        IReadOnlyList<DiscordButton>? buttons = null, string? albumNote = null)
     {
         var start = DateTimeOffset.UtcNow - position;
         if (imageUrl is { Length: > MaxImageLength })
             imageUrl = null;
-        var activity = new Activity(title, artist, album, start, start + duration, imageUrl);
+        // Discord: at most 2 buttons, label 1-32 characters, an http(s) URL of at most 512.
+        var fitButtons = (buttons ?? [])
+            .Where(b => !string.IsNullOrWhiteSpace(b.Label) && b.Url.Length <= 512
+                        && (b.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || b.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)))
+            .Select(b => b with { Label = b.Label.Length <= 32 ? b.Label : b.Label[..31] + "…" })
+            .Take(2).ToList();
+        var activity = new Activity(title, artist, album, start, start + duration, imageUrl, fitButtons, albumNote);
         lock (_lock)
         {
             // A position report just confirming the same song + timing isn't a change (the player
             // reports every ~0.4s; only a seek moves the start by more than a couple of seconds).
             if (_wanted is { } w && w.Title == title && w.Artist == artist && w.Album == album && w.ImageUrl == imageUrl
+                && w.AlbumNote == albumNote && w.Buttons.SequenceEqual(fitButtons)
                 && Math.Abs((w.Start - start).TotalSeconds) < 2.5 && Math.Abs((w.End - activity.End).TotalSeconds) < 2.5)
                 return;
             _wanted = activity;
@@ -257,7 +273,7 @@ public sealed class DiscordPresence : IDisposable
                 var log = Log;
                 _ = Task.Run(async () =>
                 {
-                    await DrainAsync(connected, log, token);
+                    await DrainAsync(connected, log, OnRefused, token);
                     lock (_lock)
                         _lostStream = connected;
                     _changed.Release();
@@ -282,7 +298,24 @@ public sealed class DiscordPresence : IDisposable
     }
 
     // Discord answers every command; read those replies so the pipe never fills up, and answer pings.
-    private static async Task DrainAsync(Stream stream, Action<string>? log, CancellationToken token)
+    // Discord said no to the status. When it names one of the newer fields, leave that field out
+    // from now on and send the status again.
+    private void OnRefused(string message)
+    {
+        var resend = false;
+        if (message.Contains("status_display_type", StringComparison.OrdinalIgnoreCase) && !_noStatusDisplay)
+            resend = _noStatusDisplay = true;
+        if (message.Contains("button", StringComparison.OrdinalIgnoreCase) && !_noButtons)
+            resend = _noButtons = true;
+        if (!resend)
+            return;
+        Log?.Invoke("discord: sending the status again without the field Discord refused");
+        lock (_lock)
+            _version++;
+        _changed.Release();
+    }
+
+    private static async Task DrainAsync(Stream stream, Action<string>? log, Action<string> refused, CancellationToken token)
     {
         try
         {
@@ -294,8 +327,12 @@ public sealed class DiscordPresence : IDisposable
                 else if (op == 2)   // CLOSE
                     break;
                 else if (json?["evt"]?.GetValue<string>() == "ERROR")
+                {
                     // Discord refused an activity (e.g. an image it can't use): say what it said.
-                    log?.Invoke($"discord: Discord refused the status: {json["data"]?["message"]?.GetValue<string>() ?? json.ToJsonString()}");
+                    var message = json["data"]?["message"]?.GetValue<string>() ?? json.ToJsonString();
+                    log?.Invoke($"discord: Discord refused the status: {message}");
+                    refused(message);
+                }
             }
         }
         catch { /* closed; the send loop notices on its next write */ }
@@ -324,7 +361,7 @@ public sealed class DiscordPresence : IDisposable
                     yield return Path.Combine(dir, $"{sub}discord-ipc-{i}");
     }
 
-    private static Task SendActivityAsync(Stream stream, Activity? activity, CancellationToken token)
+    private Task SendActivityAsync(Stream stream, Activity? activity, CancellationToken token)
     {
         JsonNode? payload = null;
         if (activity != null)
@@ -343,17 +380,27 @@ public sealed class DiscordPresence : IDisposable
                     ? new JsonObject
                     {
                         ["large_image"] = "lunadrome",
-                        ["large_text"] = Fit(string.IsNullOrWhiteSpace(activity.Album) ? "LunaDrome" : activity.Album)
+                        ["large_text"] = Fit(AlbumText(activity))
                     }
                     : new JsonObject
                     {
                         // An https URL works in place of an asset key; Discord's media proxy fetches it.
                         ["large_image"] = activity.ImageUrl,
-                        ["large_text"] = Fit(string.IsNullOrWhiteSpace(activity.Album) ? "LunaDrome" : activity.Album),
+                        ["large_text"] = Fit(AlbumText(activity)),
                         ["small_image"] = "lunadrome",
                         ["small_text"] = "LunaDrome"
                     }
             };
+        }
+
+        if (activity != null && payload is JsonObject obj)
+        {
+            // The member list and DMs say "Listening to <artist>" instead of "Listening to LunaDrome".
+            if (!_noStatusDisplay)
+                obj["status_display_type"] = 1;   // 0 = app name, 1 = state (artist), 2 = details (song)
+            if (!_noButtons && activity.Buttons.Count > 0)
+                obj["buttons"] = new JsonArray(activity.Buttons
+                    .Select(b => (JsonNode)new JsonObject { ["label"] = b.Label, ["url"] = b.Url }).ToArray());
         }
 
         var frame = new JsonObject
@@ -363,6 +410,12 @@ public sealed class DiscordPresence : IDisposable
             ["nonce"] = Guid.NewGuid().ToString()
         };
         return WriteFrameAsync(stream, 1, frame, token);
+    }
+
+    private static string AlbumText(Activity activity)
+    {
+        var album = string.IsNullOrWhiteSpace(activity.Album) ? "LunaDrome" : activity.Album;
+        return string.IsNullOrWhiteSpace(activity.AlbumNote) ? album : $"{album} · {activity.AlbumNote}";
     }
 
     // Discord wants 2..128 characters in each text field.
@@ -412,3 +465,6 @@ public sealed class DiscordPresence : IDisposable
         return (op, json);
     }
 }
+
+/// <summary>A link button under the Discord status.</summary>
+public sealed record DiscordButton(string Label, string Url);

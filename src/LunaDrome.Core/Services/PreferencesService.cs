@@ -34,6 +34,8 @@ public class Preferences
     public bool DiscordPresence { get; set; }
     /// <summary>With it: the album cover (a public link to it on the user's server) instead of the logo.</summary>
     public bool DiscordAlbumArt { get; set; } = true;
+    /// <summary>Discord: a "Listen on YouTube Music" button, and in a Jam a "Join my Jam" button + listener count.</summary>
+    public bool DiscordLinks { get; set; }
 
     /// <summary>Phone: the cassette player is available (a button in the now-playing screen switches to it).</summary>
     public bool CassettePlayer { get; set; }
