@@ -42,6 +42,8 @@ public class Song : System.ComponentModel.INotifyPropertyChanged
 {
     public string Id { get; set; } = "";
     public string Title { get; set; } = "";
+    /// <summary>For a lyrics search hit: the line of the song's lyrics that matched.</summary>
+    public string? LyricLine { get; set; }
     public string AlbumId { get; set; } = "";
     public string AlbumName { get; set; } = "";
     public string ArtistId { get; set; } = "";

@@ -363,6 +363,14 @@ public class NavidromeClient
     // Library-wide song search. An empty query matches everything on Navidrome; if a
     // different Subsonic-compatible server requires a non-empty pattern, this will need
     // to fall back to iterating albums instead.
+    /// <summary>One song by id, or null when it's gone.</summary>
+    public async Task<Song?> GetSongAsync(string id)
+    {
+        var json = await _http.GetStringAsync(BuildUrl("getSong.view", ("id", id)));
+        var song = JsonSerializer.Deserialize<SubsonicEnvelope<SongResponse>>(json, JsonOptions)?.Response?.Song;
+        return song == null ? null : MapSong(song);
+    }
+
     public async Task<List<Song>> GetAllSongsAsync(int pageSize = 500, int max = 20000)
     {
         // Paged: one request used to stop at 500 songs, so most of a bigger library (Luna's has
