@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shuffle on: the shuffle arrows cut out of a filled rounded square (Android Auto's player). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M6,2h12a4,4 0 0 1 4,4v12a4,4 0 0 1 -4,4h-12a4,4 0 0 1 -4,-4v-12a4,4 0 0 1 4,-4zM10.985 9.962L7.255 6.24 6.24 7.255l3.722 3.722 1.022 -1.015zM13.8 6.24l1.469 1.469L6.24 16.745 7.255 17.76 16.291 8.731 17.76 10.2L17.76 6.24h-3.96zM14.038 13.015l-1.015 1.015 2.254 2.254L13.8 17.76L17.76 17.76v-3.96l-1.469 1.469 -2.254 -2.254z" />
+</vector>

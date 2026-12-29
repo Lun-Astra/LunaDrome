@@ -28,6 +28,10 @@ internal sealed class AutoPlayer : Java.Lang.Object, AndroidPlayer.IOnPreparedLi
     private AndroidPlayer? _player;
     private List<Song> _songs = new();
     private int _index = -1;
+    // Shuffle on: _songs has what's after the current song in random order and this is the
+    // album/playlist order to go back to. Static: it stays on for the next thing played.
+    private static bool s_shuffled;
+    private List<Song>? _unshuffled;
     private bool _prepared, _playWhenReady, _resumeOnFocusGain, _ticking, _handedOver;
     private int _failuresInARow;
     private TimeSpan _startAt;
@@ -98,6 +102,34 @@ internal sealed class AutoPlayer : Java.Lang.Object, AndroidPlayer.IOnPreparedLi
         }
     }
 
+    /// <summary>Shuffle on: what's left of the album/playlist after the playing song gets mixed up
+    /// (never the songs already played, never the whole library). Off: back to the list order.</summary>
+    public static void ToggleShuffle()
+    {
+        s_shuffled = !s_shuffled;
+        AndroidLog.Write($"background player: shuffle {(s_shuffled ? "on" : "off")}");
+        if (s_current is { _index: >= 0 } player)
+        {
+            var song = player._songs[player._index];
+            if (s_shuffled)
+            {
+                player._unshuffled = player._songs.ToList();
+                var upcoming = player._songs.Skip(player._index + 1).ToArray();
+                Random.Shared.Shuffle(upcoming);
+                player._songs = player._songs.Take(player._index + 1).Concat(upcoming).ToList();
+            }
+            else if (player._unshuffled != null)
+            {
+                player._songs = player._unshuffled;
+                player._unshuffled = null;
+                player._index = Math.Max(0, player._songs.IndexOf(song));
+            }
+            Controls.SetCanGoPreviousNext(true, player._index < player._songs.Count - 1);
+            player.SaveQueue();
+        }
+        Controls.SetShuffled(s_shuffled);
+    }
+
     public static async void PlayFromMediaId(string mediaId)
     {
         var target = await AutoLibrary.ResolveAsync(mediaId);
@@ -123,12 +155,12 @@ internal sealed class AutoPlayer : Java.Lang.Object, AndroidPlayer.IOnPreparedLi
     /// player keeps playing until the page's player has started (<see cref="FinishTakeOver"/>):
     /// stopping it right away left the car silent for the seconds the page needed to load the
     /// song (#42).</summary>
-    public static (List<Song> Songs, int Index, TimeSpan Position, bool Playing)? TakeOver(Action? claimFocus = null)
+    public static (List<Song> Songs, int Index, TimeSpan Position, bool Playing, bool Shuffled, List<Song>? Unshuffled)? TakeOver(Action? claimFocus = null)
     {
         var player = s_current;
         if (player == null || player._index < 0)
             return null;
-        var state = (player._songs, player._index, player.Position, player._playWhenReady);
+        var state = (player._songs, player._index, player.Position, player._playWhenReady, s_shuffled, player._unshuffled);
         AndroidLog.Write($"the app takes over from the background player: {player._songs[player._index].Title} at {state.Position:m\\:ss}, playing={state._playWhenReady}");
         player._handedOver = true;   // the focus loss that follows is the page, not a pause
         claimFocus?.Invoke();
@@ -188,7 +220,16 @@ internal sealed class AutoPlayer : Java.Lang.Object, AndroidPlayer.IOnPreparedLi
             && state.Username == client.Username)
         {
             var index = Math.Clamp(state.CurrentIndex, 0, state.Songs.Count - 1);
-            Post(() => Start(state.Songs, index, TimeSpan.FromSeconds(Math.Max(0, state.PositionSeconds)), play: true));
+            // The app's shuffle carries on in the car (already in shuffled order: not again).
+            var unshuffled = state.Shuffled && state.UnshuffledOrder != null
+                ? state.UnshuffledOrder.Where(i => i >= 0 && i < state.Songs.Count).Distinct().Select(i => state.Songs[i]).ToList()
+                : null;
+            Post(() =>
+            {
+                s_shuffled = state.Shuffled;
+                Controls.SetShuffled(s_shuffled);
+                Start(state.Songs, index, TimeSpan.FromSeconds(Math.Max(0, state.PositionSeconds)), play: true, unshuffled);
+            });
         }
         else
         {
@@ -196,8 +237,22 @@ internal sealed class AutoPlayer : Java.Lang.Object, AndroidPlayer.IOnPreparedLi
         }
     }
 
-    private void Start(List<Song> songs, int index, TimeSpan startAt, bool play)
+    // A new album/playlist with shuffle on: its first pick plays first, the rest mixed up
+    // (pass unshuffled when songs is already in shuffled order).
+    private void Start(List<Song> songs, int index, TimeSpan startAt, bool play, List<Song>? unshuffled = null)
     {
+        if (unshuffled != null)
+            _unshuffled = unshuffled;
+        else if (s_shuffled && index >= 0 && index < songs.Count)
+        {
+            _unshuffled = songs;
+            var rest = songs.Where((_, i) => i != index).ToArray();
+            Random.Shared.Shuffle(rest);
+            songs = new List<Song> { songs[index] }.Concat(rest).ToList();
+            index = 0;
+        }
+        else
+            _unshuffled = null;
         _songs = songs;
         _failuresInARow = 0;
         Load(index, startAt, play);
@@ -421,6 +476,8 @@ internal sealed class AutoPlayer : Java.Lang.Object, AndroidPlayer.IOnPreparedLi
                 Songs = _songs,
                 CurrentIndex = _index,
                 PositionSeconds = Position.TotalSeconds,
+                Shuffled = s_shuffled,
+                UnshuffledOrder = _unshuffled?.Select(s => _songs.IndexOf(s)).Where(i => i >= 0).ToList(),
             }, ex => AndroidLog.Write($"auto player save: {ex.Message}"));
         }
         catch { }

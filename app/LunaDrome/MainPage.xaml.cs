@@ -2978,6 +2978,7 @@ public sealed partial class MainPage : Page
     private void UpdateShuffleIcon()
     {
         ShuffleIconPath.Stroke = (Brush)Application.Current.Resources[_isShuffled ? "AccentBrush" : "TextSecondaryBrush"];
+        _osMediaControls?.SetShuffled(_isShuffled);
         SyncCompactPlayer();
     }
 
@@ -3129,6 +3130,7 @@ public sealed partial class MainPage : Page
         if (_osMediaControls != null)
         {
             _osMediaControls.CommandReceived += command => DispatcherQueue.TryEnqueue(() => HandleMediaCommand(command));
+            _osMediaControls.SetShuffled(_isShuffled);
 #if ANDROID
             ConnectAndroidAuto();
 #endif
@@ -3151,6 +3153,9 @@ public sealed partial class MainPage : Page
             case MediaCommand.Stop: Stop(); break;
             case MediaCommand.Next: PlayNext(); break;
             case MediaCommand.Previous: PlayPrevious(); break;
+            case MediaCommand.ToggleShuffle:    // the shuffle switch on Android Auto's player
+                ShuffleButton_Click(this, new RoutedEventArgs());
+                break;
             case MediaCommand.ToggleFavorite:   // the heart on Android Auto's player (#42)
                 if (_current?.Song is { } song)
                     _ = ToggleNowPlayingFavoriteAsync(song);

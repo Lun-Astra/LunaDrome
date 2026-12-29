@@ -63,9 +63,18 @@ public sealed partial class MainPage
             return;
         var entries = handover.Songs.Select(s => new QueueEntry(s)).ToList();
         PopulateSongArt(handover.Songs);
-        _isShuffled = false;
+        // Shuffle stays as it was in the car (the Song objects are the same ones).
+        _isShuffled = handover.Shuffled;
         UpdateShuffleIcon();
-        _unshuffledOrder = null;
+        if (_isShuffled && handover.Unshuffled != null)
+        {
+            var bySong = new Dictionary<Song, QueueEntry>(ReferenceEqualityComparer.Instance);
+            foreach (var q in entries)
+                bySong.TryAdd(q.Song, q);
+            _unshuffledOrder = handover.Unshuffled.Where(bySong.ContainsKey).Select(s => bySong[s]).ToList();
+        }
+        else
+            _unshuffledOrder = null;
         ReplaceQueue(entries);
         var entry = entries[Math.Clamp(handover.Index, 0, entries.Count - 1)];
         if (handover.Playing)
