@@ -86,6 +86,44 @@ public sealed partial class MainPage
 
     private void HomeHeroNext_Click(object sender, RoutedEventArgs e) => StepHomePick(1);
 
+    // Swipe the pick left/right (phones; a mouse drag works too) for the next/previous one.
+    // Pointer events with handledEventsToo, so a swipe that starts on Play or the title counts
+    // as well; a mostly vertical move is left to the page's scrolling (it cancels the pointer).
+    private Windows.Foundation.Point? _heroSwipeStart;
+    private bool _heroSwiped;
+
+    private void ConnectHomeHeroSwipe()
+    {
+        HomeHero.AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) =>
+        {
+            _heroSwipeStart = e.GetCurrentPoint(HomeHero).Position;
+            _heroSwiped = false;
+        }), true);
+        HomeHero.AddHandler(PointerMovedEvent, new PointerEventHandler((_, e) =>
+        {
+            if (_heroSwipeStart is not { } start || _heroSwiped)
+                return;
+            var now = e.GetCurrentPoint(HomeHero).Position;
+            var dx = now.X - start.X;
+            var dy = now.Y - start.Y;
+            if (Math.Abs(dx) < 48 || Math.Abs(dx) < Math.Abs(dy) * 1.5)
+                return;
+            _heroSwiped = true;
+            // Keep the release on the card, so the button the swipe started on isn't clicked.
+            HomeHero.CapturePointer(e.Pointer);
+            StepHomePick(dx < 0 ? 1 : -1);
+        }), true);
+        void End(object _, PointerRoutedEventArgs e)
+        {
+            _heroSwipeStart = null;
+            if (_heroSwiped)
+                HomeHero.ReleasePointerCapture(e.Pointer);
+        }
+        HomeHero.AddHandler(PointerReleasedEvent, new PointerEventHandler(End), true);
+        HomeHero.AddHandler(PointerCanceledEvent, new PointerEventHandler(End), true);
+        HomeHero.AddHandler(PointerCaptureLostEvent, new PointerEventHandler((_, _) => _heroSwipeStart = null), true);
+    }
+
     private void StepHomePick(int step)
     {
         if (_homePicks.Count < 2)

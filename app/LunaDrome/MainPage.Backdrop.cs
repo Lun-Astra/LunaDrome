@@ -175,7 +175,7 @@ public sealed partial class MainPage
 
         var current = BackgroundChoices.FirstOrDefault(c => c.Style == _prefs.BackgroundStyle);
         var isPicture = _prefs.BackgroundStyle == "Picture";
-        BackgroundPicturePanel.Visibility = isPicture ? Visibility.Visible : Visibility.Collapsed;
+        BackgroundPicturePanel.Visibility = BackgroundBlurRow.Visibility = isPicture ? Visibility.Visible : Visibility.Collapsed;
         BackgroundPictureButton.Content = File.Exists(PreferencesService.BackgroundPicturePath) ? "Change picture…" : "Choose picture…";
         BackgroundStrengthPanel.Visibility = current.Style is null or "Plain" ? Visibility.Collapsed : Visibility.Visible;
         BackgroundHintText.Text = isPicture && !File.Exists(PreferencesService.BackgroundPicturePath)

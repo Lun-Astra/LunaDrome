@@ -104,6 +104,7 @@ public sealed partial class MainPage
         JamPageContent.Margin = SettingsPageContent.Margin = compact ? new Thickness(0, 0, 0, 24) : new Thickness(0, 0, 16, 24);
         JamPageContent.HorizontalAlignment = SettingsPageContent.HorizontalAlignment =
             compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        UpdateSettingsLayout();
         StatsPageContent.Margin = DownloadsList.Margin = AllGenresList.Margin =
             compact ? new Thickness(0, 0, 0, 16) : new Thickness(0, 0, 16, 16);
         foreach (var layout in new[] { SearchArtistsLayout, SearchAlbumsLayout, YtAlbumsLayout, ArtistAlbumsLayout, ArtistRemoteAlbumsLayout, AllAlbumsLayout, GenreAlbumsLayout, ArtistsLayout })

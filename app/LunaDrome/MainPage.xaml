@@ -26,6 +26,86 @@
       <Setter Property="TextWrapping" Value="Wrap"/>
       <Setter Property="Margin" Value="28,0,0,0"/>
     </Style>
+    <!-- Settings rows: the option's name, a one-line hint under it, the control on the right. -->
+    <Style x:Key="SettingsLabelStyle" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="SettingsRowHintStyle" TargetType="TextBlock" BasedOn="{StaticResource SettingsHintStyle}">
+      <Setter Property="Margin" Value="0,3,0,0"/>
+    </Style>
+    <!-- An on/off switch that is still a CheckBox (IsChecked + Click), so the settings code stays
+         the same. Track and knob follow the theme's brushes like the app's own CheckBox. -->
+    <Style x:Key="SwitchCheckBoxStyle" TargetType="CheckBox">
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="MinHeight" Value="0"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+      <Setter Property="UseSystemFocusVisuals" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Grid x:Name="Root" Width="44" Height="24" Background="Transparent">
+              <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CombinedStates">
+                  <VisualState x:Name="UncheckedNormal"/>
+                  <VisualState x:Name="UncheckedPointerOver">
+                    <VisualState.Setters>
+                      <Setter Target="Track.BorderBrush" Value="{StaticResource TextPrimaryBrush}"/>
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="UncheckedPressed">
+                    <VisualState.Setters>
+                      <Setter Target="Track.BorderBrush" Value="{StaticResource TextPrimaryBrush}"/>
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="UncheckedDisabled">
+                    <VisualState.Setters>
+                      <Setter Target="Root.Opacity" Value="0.4"/>
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="CheckedNormal">
+                    <VisualState.Setters>
+                      <Setter Target="OnPart.Opacity" Value="1"/>
+                      <Setter Target="OffKnob.Opacity" Value="0"/>
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="CheckedPointerOver">
+                    <VisualState.Setters>
+                      <Setter Target="OnPart.Opacity" Value="0.85"/>
+                      <Setter Target="OffKnob.Opacity" Value="0"/>
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="CheckedPressed">
+                    <VisualState.Setters>
+                      <Setter Target="OnPart.Opacity" Value="0.7"/>
+                      <Setter Target="OffKnob.Opacity" Value="0"/>
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="CheckedDisabled">
+                    <VisualState.Setters>
+                      <Setter Target="OnPart.Opacity" Value="1"/>
+                      <Setter Target="OffKnob.Opacity" Value="0"/>
+                      <Setter Target="Root.Opacity" Value="0.4"/>
+                    </VisualState.Setters>
+                  </VisualState>
+                </VisualStateGroup>
+              </VisualStateManager.VisualStateGroups>
+              <Border x:Name="Track" CornerRadius="12" BorderThickness="1.5" BorderBrush="{StaticResource TextSecondaryBrush}"/>
+              <Ellipse x:Name="OffKnob" Width="14" Height="14" Margin="5,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                       Fill="{StaticResource TextSecondaryBrush}"/>
+              <Grid x:Name="OnPart" Opacity="0">
+                <Border CornerRadius="12" Background="{StaticResource AccentBrush}"/>
+                <Ellipse Width="18" Height="18" Margin="0,0,3,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                         Fill="{StaticResource OnAccentBrush}"/>
+              </Grid>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <controls:TrackColumnLayout x:Key="TrackColumns"/>
     <controls:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
     <controls:FormatConverter x:Key="Format"/>
@@ -1193,218 +1273,404 @@
               </ScrollViewer>
             </Grid>
 
-            <!-- Settings (#15): appearance, playback, storage, account, about. Theme / accent
-                 buttons are built in code (BuildSettingsChoices). -->
-            <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed" controls:WheelScroll.Enabled="True" VerticalScrollBarVisibility="Auto">
-              <StackPanel x:Name="SettingsPageContent" MaxWidth="760" HorizontalAlignment="Left" Spacing="14" Margin="0,0,16,24">
-                <TextBlock Text="Settings" FontSize="28" FontWeight="Bold" Margin="0,0,0,4"/>
+            <!-- Settings (#15), split into tabs: a list on the left (on a phone a list page that
+                 opens one section at a time) and the chosen section on the right. Tabs, search
+                 results, theme cards and accent swatches are built in code (MainPage.SettingsNav.cs,
+                 BuildSettingsChoices). Each option is a row: name + one-line hint, control right. -->
+            <Grid x:Name="SettingsPage" Visibility="Collapsed">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="SettingsNavColumn" Width="250"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <ScrollViewer x:Name="SettingsNavScroll" controls:WheelScroll.Enabled="True" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="SettingsNav" Spacing="4" Margin="0,0,20,24">
+                  <TextBlock Text="Settings" FontSize="28" FontWeight="Bold" Margin="4,0,0,10"/>
+                  <TextBox x:Name="SettingsSearchBox" PlaceholderText="Search settings" Margin="0,0,0,10"
+                           AutomationProperties.Name="Search settings" TextChanged="SettingsSearchBox_TextChanged"/>
+                  <StackPanel x:Name="SettingsTabs" Spacing="2"/>
+                  <StackPanel x:Name="SettingsSearchResults" Spacing="2" Visibility="Collapsed"/>
+                </StackPanel>
+              </ScrollViewer>
+              <ScrollViewer x:Name="SettingsScroll" Grid.Column="1" controls:WheelScroll.Enabled="True" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="SettingsPageContent" MaxWidth="760" HorizontalAlignment="Left" Spacing="14" Margin="0,0,16,24">
+                  <Button x:Name="SettingsSectionBackButton" Style="{StaticResource TextButtonStyle}" Content="‹  Settings"
+                          Visibility="Collapsed" Margin="-8,0,0,0" Click="SettingsSectionBack_Click"/>
+                  <TextBlock x:Name="SettingsSectionTitle" FontSize="22" FontWeight="Bold" Margin="0,4,0,0"/>
 
-                <Border Style="{StaticResource SettingsCardStyle}">
-                  <StackPanel Spacing="10">
-                    <TextBlock Text="APPEARANCE" Style="{StaticResource SectionHeaderStyle}" Margin="0"/>
-                    <TextBlock Text="Theme" FontWeight="SemiBold" Margin="0,4,0,0"/>
-                    <StackPanel x:Name="ThemeOptions" Spacing="8"/>
-                    <!-- Custom theme: color wheel for the base (background) color, after "Custom". -->
-                    <muxc:ColorPicker x:Name="ThemeColorPicker" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,6,0,0"
-                                      ColorSpectrumShape="Ring" IsAlphaEnabled="False" IsMoreButtonVisible="False"
-                                      IsColorChannelTextInputVisible="False" IsHexInputVisible="True" IsColorPreviewVisible="True"
-                                      ColorChanged="ThemeColorPicker_ColorChanged"/>
-                    <Button Style="{StaticResource GhostPillButtonStyle}" HorizontalAlignment="Left" Margin="0,4,0,0" Click="OpenThemeStore_Click">
-                      <TextBlock Text="More themes, your own theme editor and import ›" FontSize="13" FontWeight="SemiBold"/>
-                    </Button>
-                    <TextBlock Text="Accent color" FontWeight="SemiBold" Margin="0,8,0,0"/>
-                    <StackPanel x:Name="AccentOptions" Spacing="8"/>
-                    <!-- Custom accent: color wheel, shown after picking the last ("Custom") swatch. -->
-                    <muxc:ColorPicker x:Name="AccentColorPicker" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,6,0,0"
-                                      ColorSpectrumShape="Ring" IsAlphaEnabled="False" IsMoreButtonVisible="False"
-                                      IsColorChannelTextInputVisible="False" IsHexInputVisible="True" IsColorPreviewVisible="True"
-                                      ColorChanged="AccentColorPicker_ColorChanged"/>
-                    <TextBlock Text="Background" FontWeight="SemiBold" Margin="0,8,0,0"/>
-                    <StackPanel x:Name="BackgroundOptions" Spacing="8"/>
-                    <StackPanel x:Name="BackgroundPicturePanel" Orientation="Horizontal" Spacing="10" Visibility="Collapsed">
-                      <Button x:Name="BackgroundPictureButton" Content="Choose picture…" Padding="14,6" Click="BackgroundPictureButton_Click"/>
-                      <CheckBox x:Name="BackgroundBlurCheck" Content="Soften" Click="BackgroundBlurCheck_Click"/>
+                  <!-- ===== Appearance ===== -->
+                  <StackPanel x:Name="SettingsAppearanceSection" Spacing="14">
+                    <TextBlock Text="THEME" Style="{StaticResource SectionHeaderStyle}" Margin="2,0,0,-6"/>
+                    <Border Style="{StaticResource SettingsCardStyle}">
+                      <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="12">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel x:Name="ThemeModeOptions" Orientation="Horizontal" Spacing="4"/>
+                          <Button Grid.Column="1" Style="{StaticResource TextButtonStyle}" HorizontalAlignment="Right" Click="OpenThemeStore_Click"
+                                  Content="More themes ›" ToolTipService.ToolTip="More themes, your own theme editor and import"/>
+                        </Grid>
+                        <StackPanel x:Name="ThemeOptions" Spacing="12"/>
+                        <!-- Custom theme: color wheel for the base (background) color, after "Custom". -->
+                        <muxc:ColorPicker x:Name="ThemeColorPicker" Visibility="Collapsed" HorizontalAlignment="Left"
+                                          ColorSpectrumShape="Ring" IsAlphaEnabled="False" IsMoreButtonVisible="False"
+                                          IsColorChannelTextInputVisible="False" IsHexInputVisible="True" IsColorPreviewVisible="True"
+                                          ColorChanged="ThemeColorPicker_ColorChanged"/>
+                      </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="COLORS AND BACKGROUND" Style="{StaticResource SectionHeaderStyle}" Margin="2,4,0,-6"/>
+                    <Border Style="{StaticResource SettingsCardStyle}">
+                      <StackPanel Spacing="18">
+                        <StackPanel Spacing="10">
+                          <StackPanel>
+                            <TextBlock Text="Accent color" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="Buttons, the progress bar and highlights. The last circle picks any color."/>
+                          </StackPanel>
+                          <StackPanel x:Name="AccentOptions" Spacing="8"/>
+                          <!-- Custom accent: color wheel, shown after picking the last ("Custom") swatch. -->
+                          <muxc:ColorPicker x:Name="AccentColorPicker" Visibility="Collapsed" HorizontalAlignment="Left"
+                                            ColorSpectrumShape="Ring" IsAlphaEnabled="False" IsMoreButtonVisible="False"
+                                            IsColorChannelTextInputVisible="False" IsHexInputVisible="True" IsColorPreviewVisible="True"
+                                            ColorChanged="AccentColorPicker_ColorChanged"/>
+                        </StackPanel>
+                        <StackPanel Spacing="10">
+                          <StackPanel>
+                            <TextBlock Text="Background" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock x:Name="BackgroundHintText" Style="{StaticResource SettingsRowHintStyle}"/>
+                          </StackPanel>
+                          <StackPanel x:Name="BackgroundOptions" Spacing="8"/>
+                          <StackPanel x:Name="BackgroundPicturePanel" Orientation="Horizontal" Spacing="10" Visibility="Collapsed">
+                            <Button x:Name="BackgroundPictureButton" Content="Choose picture…" Padding="14,6" Click="BackgroundPictureButton_Click"/>
+                          </StackPanel>
+                          <Grid x:Name="BackgroundBlurRow" ColumnSpacing="16" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Soften" Style="{StaticResource SettingsLabelStyle}" FontWeight="Normal" VerticalAlignment="Center"/>
+                            <CheckBox x:Name="BackgroundBlurCheck" Grid.Column="1" Style="{StaticResource SwitchCheckBoxStyle}"
+                                      AutomationProperties.Name="Soften the picture" Click="BackgroundBlurCheck_Click"/>
+                          </Grid>
+                          <StackPanel x:Name="BackgroundStrengthPanel" Visibility="Collapsed">
+                            <TextBlock x:Name="BackgroundStrengthText" Text="Strength" FontSize="12"
+                                       Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <!-- At most 360 wide but narrower on a phone, starting at the left edge. -->
+                            <Grid>
+                              <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MaxWidth="360"/>
+                                <ColumnDefinition Width="Auto"/>
+                              </Grid.ColumnDefinitions>
+                              <Slider x:Name="BackgroundStrengthSlider" Minimum="5" Maximum="60" StepFrequency="1"
+                                      ValueChanged="BackgroundStrengthSlider_ValueChanged"/>
+                            </Grid>
+                          </StackPanel>
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
+
+                    <StackPanel x:Name="CassettePlayerSetting" Spacing="14">
+                      <TextBlock Text="NOW PLAYING" Style="{StaticResource SectionHeaderStyle}" Margin="2,4,0,-6"/>
+                      <Border Style="{StaticResource SettingsCardStyle}">
+                        <Grid ColumnSpacing="16">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="Cassette player" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="Adds a button that turns the now-playing screen into a tape deck with turning reels and PLAY / FF / REW / STOP keys. Unfolded or on its side it shows your playlists as tapes."/>
+                          </StackPanel>
+                          <CheckBox x:Name="CassettePlayerCheck" Grid.Column="1" Style="{StaticResource SwitchCheckBoxStyle}"
+                                    AutomationProperties.Name="Cassette player" Click="CassettePlayerCheck_Click"/>
+                        </Grid>
+                      </Border>
                     </StackPanel>
-                    <StackPanel x:Name="BackgroundStrengthPanel" Visibility="Collapsed">
-                      <TextBlock x:Name="BackgroundStrengthText" Text="Strength" FontSize="12"
-                                 Foreground="{StaticResource TextSecondaryBrush}"/>
-                      <!-- At most 360 wide but narrower on a phone, starting at the left edge. -->
-                      <Grid>
+                  </StackPanel>
+
+                  <!-- ===== Playback ===== -->
+                  <StackPanel x:Name="SettingsPlaybackSection" Spacing="14">
+                    <TextBlock Text="QUEUE" Style="{StaticResource SectionHeaderStyle}" Margin="2,0,0,-6"/>
+                    <Border Style="{StaticResource SettingsCardStyle}">
+                      <StackPanel Spacing="16">
+                        <Grid x:Name="PrefetchRow" ColumnSpacing="16">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="Pre-buffer the next song" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="Downloads the next song while this one plays, so it starts instantly."/>
+                          </StackPanel>
+                          <CheckBox x:Name="PrefetchCheck" Grid.Column="1" Style="{StaticResource SwitchCheckBoxStyle}"
+                                    AutomationProperties.Name="Pre-buffer the next song" Click="PreferenceCheck_Click"/>
+                        </Grid>
+                        <Grid x:Name="ResumeQueueRow" ColumnSpacing="16">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="Resume the queue on startup" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="Brings back the queue and position from last time, paused."/>
+                          </StackPanel>
+                          <CheckBox x:Name="ResumeQueueCheck" Grid.Column="1" Style="{StaticResource SwitchCheckBoxStyle}"
+                                    AutomationProperties.Name="Resume the queue on startup" Click="PreferenceCheck_Click"/>
+                        </Grid>
+                        <Grid x:Name="AutoplayRow" ColumnSpacing="16">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="Autoplay similar songs" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="When the queue runs out, songs like the last one keep playing, like a radio. Not while repeat is on."/>
+                          </StackPanel>
+                          <CheckBox x:Name="AutoplayCheck" Grid.Column="1" Style="{StaticResource SwitchCheckBoxStyle}"
+                                    AutomationProperties.Name="Autoplay similar songs" Click="PreferenceCheck_Click"/>
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="SOUND" Style="{StaticResource SectionHeaderStyle}" Margin="2,4,0,-6"/>
+                    <Border Style="{StaticResource SettingsCardStyle}">
+                      <StackPanel Spacing="18">
+                        <StackPanel x:Name="StreamingQualityRow" Spacing="10">
+                          <StackPanel>
+                            <TextBlock Text="Streaming quality" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="Lower uses much less data: about 2 MB instead of 30-40 MB for a 3-minute song. Takes effect from the next song."/>
+                          </StackPanel>
+                          <StackPanel x:Name="QualityOptions" Spacing="8"/>
+                        </StackPanel>
+                        <Grid x:Name="CrossfadeSetting" ColumnSpacing="16">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="Crossfade between songs" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="Seconds the next song overlaps the last. 0 = off. Not when you skip, in a Jam, with repeat one or for short songs."/>
+                          </StackPanel>
+                          <NumberBox x:Name="CrossfadeBox" Grid.Column="1" Minimum="0" Maximum="12" SmallChange="1" Width="120" VerticalAlignment="Center"
+                                     SpinButtonPlacementMode="Inline" AutomationProperties.Name="Crossfade in seconds" ValueChanged="CrossfadeBox_ValueChanged"/>
+                        </Grid>
+                        <Grid x:Name="VolumeStepRow" ColumnSpacing="16">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="Mouse wheel volume step" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="Percent per notch, with the pointer over the volume slider."/>
+                          </StackPanel>
+                          <NumberBox x:Name="VolumeStepBox" Grid.Column="1" Minimum="1" Maximum="25" SmallChange="1" Width="120" VerticalAlignment="Center"
+                                     SpinButtonPlacementMode="Inline" AutomationProperties.Name="Volume step in percent" ValueChanged="VolumeStepBox_ValueChanged"/>
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="LYRICS" Style="{StaticResource SectionHeaderStyle}" Margin="2,4,0,-6"/>
+                    <Border Style="{StaticResource SettingsCardStyle}">
+                      <Grid x:Name="OnlineLyricsRow" ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="*" MaxWidth="360"/>
+                          <ColumnDefinition Width="*"/>
                           <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Slider x:Name="BackgroundStrengthSlider" Minimum="5" Maximum="60" StepFrequency="1"
-                                ValueChanged="BackgroundStrengthSlider_ValueChanged"/>
+                        <StackPanel>
+                          <TextBlock Text="Find lyrics online" Style="{StaticResource SettingsLabelStyle}"/>
+                          <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="When your server has no synced lyrics, looks them up on lrclib.net (sends artist, title and album)."/>
+                        </StackPanel>
+                        <CheckBox x:Name="OnlineLyricsCheck" Grid.Column="1" Style="{StaticResource SwitchCheckBoxStyle}"
+                                  AutomationProperties.Name="Find lyrics online" Click="PreferenceCheck_Click"/>
                       </Grid>
-                    </StackPanel>
-                    <TextBlock x:Name="BackgroundHintText" FontSize="12" TextWrapping="Wrap"
-                               Foreground="{StaticResource TextSecondaryBrush}"/>
-                    <StackPanel x:Name="CassettePlayerSetting" Margin="0,8,0,0">
-                      <CheckBox x:Name="CassettePlayerCheck" Content="Cassette player" Click="CassettePlayerCheck_Click"/>
-                      <TextBlock Style="{StaticResource SettingsHintStyle}" Text="Adds a cassette button to the now-playing screen that switches it to a retro tape deck: the song on a cassette, reels that turn, PLAY / FF / REW / STOP keys (hold FF or REW to wind through the song). Unfolded or on its side it shows your playlists as a rack of tapes; a foldable standing half-open gets the keys on the bottom half. Goes well with the Cassette theme."/>
-                    </StackPanel>
+                    </Border>
                   </StackPanel>
-                </Border>
 
-                <Border Style="{StaticResource SettingsCardStyle}">
-                  <StackPanel Spacing="12">
-                    <TextBlock Text="PLAYBACK" Style="{StaticResource SectionHeaderStyle}" Margin="0"/>
-                    <StackPanel>
-                      <CheckBox x:Name="PrefetchCheck" Content="Pre-buffer the next song" Click="PreferenceCheck_Click"/>
-                      <TextBlock Style="{StaticResource SettingsHintStyle}" Text="Downloads the next song in the queue while the current one plays, so it starts instantly."/>
-                    </StackPanel>
-                    <StackPanel>
-                      <CheckBox x:Name="ResumeQueueCheck" Content="Resume the queue on startup" Click="PreferenceCheck_Click"/>
-                      <TextBlock Style="{StaticResource SettingsHintStyle}" Text="Brings back the queue and position from last time, paused."/>
-                    </StackPanel>
-                    <StackPanel>
-                      <CheckBox x:Name="AutoplayCheck" Content="Autoplay similar songs" Click="PreferenceCheck_Click"/>
-                      <TextBlock Style="{StaticResource SettingsHintStyle}" Text="When the last song in the queue starts, songs like it from your library are added, so the music keeps going like a radio instead of stopping. Not while repeat is on."/>
-                    </StackPanel>
-                    <StackPanel>
-                      <TextBlock Text="Streaming quality" Margin="0,0,0,8"/>
-                      <StackPanel x:Name="QualityOptions" Spacing="8"/>
-                      <TextBlock Style="{StaticResource SettingsHintStyle}" Text="Lower quality uses much less data (about 2 MB instead of 30-40 MB for a 3-minute song). Navidrome converts each song on the server when it's played. Takes effect from the next song."/>
-                    </StackPanel>
-                    <StackPanel>
-                      <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock Text="Volume step for the mouse wheel" VerticalAlignment="Center"/>
-                        <NumberBox x:Name="VolumeStepBox" Minimum="1" Maximum="25" SmallChange="1" Width="120"
-                                   SpinButtonPlacementMode="Inline" ValueChanged="VolumeStepBox_ValueChanged"/>
-                        <TextBlock Text="%" VerticalAlignment="Center"/>
+                  <!-- ===== Discord (desktop only) ===== -->
+                  <StackPanel x:Name="DiscordPresenceSetting" Spacing="14">
+                    <Border Style="{StaticResource SettingsCardStyle}">
+                      <StackPanel Spacing="16">
+                        <Grid ColumnSpacing="16">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="Show what I'm listening to" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="Song, artist and album on your profile, and &quot;Listening to&quot; the artist in the member list. Needs the Discord app on this computer."/>
+                          </StackPanel>
+                          <CheckBox x:Name="DiscordPresenceCheck" Grid.Column="1" Style="{StaticResource SwitchCheckBoxStyle}"
+                                    AutomationProperties.Name="Show what I'm listening to on Discord" Click="PreferenceCheck_Click"/>
+                        </Grid>
+                        <Grid x:Name="DiscordAlbumArtRow" ColumnSpacing="16" Margin="20,0,0,0">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="Album cover" Style="{StaticResource SettingsLabelStyle}" FontWeight="Normal"/>
+                            <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="Uses your server's public cover link (it shows your server's address). Only when your server can be reached from the internet."/>
+                          </StackPanel>
+                          <CheckBox x:Name="DiscordAlbumArtCheck" Grid.Column="1" Style="{StaticResource SwitchCheckBoxStyle}"
+                                    AutomationProperties.Name="Album cover on Discord" Click="PreferenceCheck_Click"/>
+                        </Grid>
+                        <Grid x:Name="DiscordLinksRow" ColumnSpacing="16" Margin="20,0,0,0">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="Buttons and Jam info" Style="{StaticResource SettingsLabelStyle}" FontWeight="Normal"/>
+                            <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="A &quot;Listen on YouTube Music&quot; button, and in a Jam &quot;Join my Jam&quot; (an invite link, valid 12 hours) plus how many listen. Only others see the buttons."/>
+                          </StackPanel>
+                          <CheckBox x:Name="DiscordLinksCheck" Grid.Column="1" Style="{StaticResource SwitchCheckBoxStyle}"
+                                    AutomationProperties.Name="Buttons and Jam info on Discord" Click="PreferenceCheck_Click"/>
+                        </Grid>
                       </StackPanel>
-                      <TextBlock Style="{StaticResource SettingsHintStyle}" Text="How much one notch of the mouse wheel changes the volume while the pointer is over the volume slider."/>
-                    </StackPanel>
-                    <StackPanel x:Name="CrossfadeSetting">
-                      <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock Text="Crossfade between songs" VerticalAlignment="Center"/>
-                        <NumberBox x:Name="CrossfadeBox" Minimum="0" Maximum="12" SmallChange="1" Width="120"
-                                   SpinButtonPlacementMode="Inline" ValueChanged="CrossfadeBox_ValueChanged"/>
-                        <TextBlock Text="seconds" VerticalAlignment="Center"/>
+                    </Border>
+                  </StackPanel>
+
+                  <!-- ===== Connected services ===== -->
+                  <StackPanel x:Name="SettingsServicesSection" Spacing="14">
+                    <Border x:Name="SpotiDromeCard" Style="{StaticResource SettingsCardStyle}">
+                      <StackPanel Spacing="10">
+                        <StackPanel>
+                          <TextBlock Text="SpotiDrome" Style="{StaticResource SettingsLabelStyle}"/>
+                          <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="&quot;Download via SpotiDrome&quot; in search (songs and albums from YouTube Music straight into your library) and lyrics search. Make a key in SpotiDrome under Settings &gt; Access, scope &quot;LunaDrome&quot;. Leave the address empty to turn it off."/>
+                        </StackPanel>
+                        <Grid ColumnSpacing="8" RowSpacing="8">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                          </Grid.RowDefinitions>
+                          <TextBox x:Name="SpotiDromeUrlBox" PlaceholderText="https://muziekapp.example.com" AutomationProperties.Name="SpotiDrome address"/>
+                          <PasswordBox Grid.Row="1" x:Name="SpotiDromeKeyBox" PlaceholderText="API key (sdk_…)" AutomationProperties.Name="SpotiDrome API key"/>
+                          <Button Grid.Column="1" x:Name="SpotiDromeSaveButton" Style="{StaticResource TextButtonStyle}" Content="Save &amp; test" Click="SpotiDromeSave_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="SpotiDromeTestText" Style="{StaticResource SettingsHintStyle}" Margin="0"/>
                       </StackPanel>
-                      <TextBlock Style="{StaticResource SettingsHintStyle}" Text="The next song starts while the current one fades out. 0 = off. Not when you skip, in a jam, with Repeat one, or for short songs."/>
-                    </StackPanel>
-                    <StackPanel x:Name="DiscordPresenceSetting">
-                      <CheckBox x:Name="DiscordPresenceCheck" Content="Show what I'm listening to on Discord" Click="PreferenceCheck_Click"/>
-                      <TextBlock Style="{StaticResource SettingsHintStyle}" Text="While a song plays, your Discord profile shows the song, artist and album, and the member list says &quot;Listening to&quot; the artist. Needs the Discord app running on this computer."/>
-                      <CheckBox x:Name="DiscordAlbumArtCheck" Content="With the album cover" Margin="0,8,0,0" Click="PreferenceCheck_Click"/>
-                      <TextBlock Style="{StaticResource SettingsHintStyle}" Text="Shows the cover instead of the LunaDrome logo, using your server's public cover link (no login in it, but it does show your server's address). Only when your server can be reached from the internet."/>
-                      <CheckBox x:Name="DiscordLinksCheck" Content="With buttons and Jam info" Margin="0,8,0,0" Click="PreferenceCheck_Click"/>
-                      <TextBlock Style="{StaticResource SettingsHintStyle}" Text="Adds a &quot;Listen on YouTube Music&quot; button. While you play a Jam, also &quot;Join my Jam&quot; (an invite link anyone who sees your profile can use, valid 12 hours) and how many are listening. Others see the buttons; Discord doesn't show them to you."/>
-                    </StackPanel>
-                    <StackPanel>
-                      <CheckBox x:Name="OnlineLyricsCheck" Content="Find lyrics online (LRCLIB)" Click="PreferenceCheck_Click"/>
-                      <TextBlock Style="{StaticResource SettingsHintStyle}" Text="When your server has no synced lyrics, looks the song up on lrclib.net (sends artist, title and album)."/>
-                    </StackPanel>
-                  </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource SettingsCardStyle}">
-                  <StackPanel Spacing="10">
-                    <TextBlock Text="SPOTIDROME" Style="{StaticResource SectionHeaderStyle}" Margin="0"/>
-                    <TextBlock Style="{StaticResource SettingsHintStyle}" Margin="0"
-                               Text="Connect your SpotiDrome downloader to get &quot;Download via SpotiDrome&quot; in search: songs and albums from YouTube Music go straight into your library. Create an API key in SpotiDrome under Settings &gt; Access (scope &quot;LunaDrome&quot;) and paste it below. Leave the address empty to turn it off."/>
-                    <Grid ColumnSpacing="8" RowSpacing="8">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                      </Grid.ColumnDefinitions>
-                      <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                      </Grid.RowDefinitions>
-                      <TextBox x:Name="SpotiDromeUrlBox" PlaceholderText="https://muziekapp.example.com" AutomationProperties.Name="SpotiDrome address"/>
-                      <PasswordBox Grid.Row="1" x:Name="SpotiDromeKeyBox" PlaceholderText="API key (sdk_…)" AutomationProperties.Name="SpotiDrome API key"/>
-                      <Button Grid.Column="1" x:Name="SpotiDromeSaveButton" Style="{StaticResource TextButtonStyle}" Content="Save &amp; test" Click="SpotiDromeSave_Click"/>
-                    </Grid>
-                    <TextBlock x:Name="SpotiDromeTestText" Style="{StaticResource SettingsHintStyle}" Margin="0"/>
-                  </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource SettingsCardStyle}">
-                  <StackPanel Spacing="10">
-                    <TextBlock Text="JAMIDROME" Style="{StaticResource SectionHeaderStyle}" Margin="0"/>
-                    <TextBlock Style="{StaticResource SettingsHintStyle}" Margin="0"
-                               Text="Connect your JamiDrome server to get the Jam page: play the shared jam here and send friends a link so they can add songs from their phone. Create an API key on the JamiDrome player page under Host Controls &gt; API keys and paste it below. Leave the address empty to turn it off."/>
-                    <Grid ColumnSpacing="8" RowSpacing="8">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                      </Grid.ColumnDefinitions>
-                      <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                      </Grid.RowDefinitions>
-                      <TextBox x:Name="JamiDromeUrlBox" PlaceholderText="https://jam.example.com" AutomationProperties.Name="JamiDrome address"/>
-                      <PasswordBox Grid.Row="1" x:Name="JamiDromeKeyBox" PlaceholderText="API key (jdk_…)" AutomationProperties.Name="JamiDrome API key"/>
-                      <Button Grid.Column="1" x:Name="JamiDromeSaveButton" Style="{StaticResource TextButtonStyle}" Content="Connect" Click="JamiDromeSave_Click"/>
-                    </Grid>
-                    <TextBlock x:Name="JamiDromeTestText" Style="{StaticResource SettingsHintStyle}" Margin="0"/>
-                  </StackPanel>
-                </Border>
-
-                <!-- #28: offline downloads. Quality chips built in code (BuildDownloadQualityChoices). -->
-                <Border Style="{StaticResource SettingsCardStyle}">
-                  <StackPanel Spacing="10">
-                    <TextBlock Text="DOWNLOADS" Style="{StaticResource SectionHeaderStyle}" Margin="0"/>
-                    <TextBlock Text="Download quality" FontWeight="SemiBold"/>
-                    <StackPanel x:Name="DownloadQualityOptions" Spacing="8"/>
-                    <TextBlock Style="{StaticResource SettingsHintStyle}" TextWrapping="Wrap" Margin="0"
-                               Text="For songs, albums and playlists you download to listen offline (right-click or hold one: Download). Separate from streaming quality, so downloads can stay small. Songs already downloaded keep their quality."/>
-                    <Grid>
-                      <TextBlock x:Name="OfflineSizeText" VerticalAlignment="Center"/>
-                      <Button x:Name="OfflineRemoveAllButton" Content="Remove all" Style="{StaticResource TextButtonStyle}"
-                              HorizontalAlignment="Right" Click="OfflineRemoveAll_Click"/>
-                    </Grid>
-                  </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource SettingsCardStyle}">
-                  <StackPanel Spacing="10">
-                    <TextBlock Text="STORAGE" Style="{StaticResource SectionHeaderStyle}" Margin="0"/>
-                    <Grid>
-                      <TextBlock x:Name="CacheSizeText" VerticalAlignment="Center"/>
-                      <Button Content="Clear" Style="{StaticResource TextButtonStyle}" HorizontalAlignment="Right" Click="ClearCache_Click"/>
-                    </Grid>
-                  </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource SettingsCardStyle}">
-                  <StackPanel Spacing="10">
-                    <TextBlock Text="ACCOUNT" Style="{StaticResource SectionHeaderStyle}" Margin="0"/>
-                    <Grid>
-                      <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="AccountUserText" FontWeight="SemiBold"/>
-                        <TextBlock x:Name="AccountServerText" Style="{StaticResource SettingsHintStyle}" Margin="0,2,0,0"/>
+                    </Border>
+                    <Border x:Name="JamiDromeCard" Style="{StaticResource SettingsCardStyle}">
+                      <StackPanel Spacing="10">
+                        <StackPanel>
+                          <TextBlock Text="JamiDrome" Style="{StaticResource SettingsLabelStyle}"/>
+                          <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="The Jam page: play a shared jam here and send friends a link so they can add songs from their phone. Make a key on the JamiDrome player page under Host Controls &gt; API keys. Leave the address empty to turn it off."/>
+                        </StackPanel>
+                        <Grid ColumnSpacing="8" RowSpacing="8">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                          </Grid.RowDefinitions>
+                          <TextBox x:Name="JamiDromeUrlBox" PlaceholderText="https://jam.example.com" AutomationProperties.Name="JamiDrome address"/>
+                          <PasswordBox Grid.Row="1" x:Name="JamiDromeKeyBox" PlaceholderText="API key (jdk_…)" AutomationProperties.Name="JamiDrome API key"/>
+                          <Button Grid.Column="1" x:Name="JamiDromeSaveButton" Style="{StaticResource TextButtonStyle}" Content="Connect" Click="JamiDromeSave_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="JamiDromeTestText" Style="{StaticResource SettingsHintStyle}" Margin="0"/>
                       </StackPanel>
-                      <Button Content="Sign out" Style="{StaticResource TextButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="SignOut_Click"/>
-                    </Grid>
+                    </Border>
                   </StackPanel>
-                </Border>
 
-                <Border Style="{StaticResource SettingsCardStyle}">
-                  <StackPanel Spacing="10">
-                    <TextBlock Text="ABOUT" Style="{StaticResource SectionHeaderStyle}" Margin="0"/>
-                    <Grid>
-                      <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="AboutVersionText" FontWeight="SemiBold"/>
-                        <TextBlock x:Name="UpdateStatusText" Style="{StaticResource SettingsHintStyle}" Margin="0,2,0,0"/>
+                  <!-- ===== Downloads and storage (#28) ===== -->
+                  <StackPanel x:Name="SettingsStorageSection" Spacing="14">
+                    <Border Style="{StaticResource SettingsCardStyle}">
+                      <StackPanel Spacing="18">
+                        <StackPanel x:Name="DownloadQualityRow" Spacing="10">
+                          <StackPanel>
+                            <TextBlock Text="Download quality" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock Style="{StaticResource SettingsRowHintStyle}" Text="For songs you download to play offline (right-click or hold one: Download). Separate from streaming quality. Songs already downloaded keep theirs."/>
+                          </StackPanel>
+                          <StackPanel x:Name="DownloadQualityOptions" Spacing="8"/>
+                        </StackPanel>
+                        <Grid x:Name="DownloadedRow" ColumnSpacing="16">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="Downloaded songs" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock x:Name="OfflineSizeText" Style="{StaticResource SettingsRowHintStyle}"/>
+                          </StackPanel>
+                          <Button x:Name="OfflineRemoveAllButton" Grid.Column="1" Content="Remove all" Style="{StaticResource TextButtonStyle}"
+                                  VerticalAlignment="Center" Click="OfflineRemoveAll_Click"/>
+                        </Grid>
+                        <Grid x:Name="CacheRow" ColumnSpacing="16">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="Cache" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock x:Name="CacheSizeText" Style="{StaticResource SettingsRowHintStyle}"/>
+                          </StackPanel>
+                          <Button Grid.Column="1" Content="Clear" Style="{StaticResource TextButtonStyle}" VerticalAlignment="Center" Click="ClearCache_Click"/>
+                        </Grid>
                       </StackPanel>
-                      <Button x:Name="CheckUpdatesButton" Style="{StaticResource TextButtonStyle}" Content="Check for updates" HorizontalAlignment="Right" VerticalAlignment="Center"
-                              Click="CheckUpdates_Click"/>
-                    </Grid>
-                    <CheckBox x:Name="AutoUpdateCheck" Content="Check for updates when signing in" Click="PreferenceCheck_Click"/>
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
-                      <Button Content="GitHub page" Style="{StaticResource TextButtonStyle}" Click="OpenGitHub_Click"/>
-                      <Button Content="Report a problem" Style="{StaticResource TextButtonStyle}" Click="ReportProblem_Click"/>
-                      <!-- Android: send playback.log (e.g. after something went wrong in the car). -->
-                      <Button x:Name="ShareLogButton" Content="Share playback log" Style="{StaticResource TextButtonStyle}" Click="ShareLog_Click" Visibility="Collapsed"/>
-                    </StackPanel>
+                    </Border>
                   </StackPanel>
-                </Border>
-              </StackPanel>
-            </ScrollViewer>
+
+                  <!-- ===== Account and about ===== -->
+                  <StackPanel x:Name="SettingsAboutSection" Spacing="14">
+                    <TextBlock Text="ACCOUNT" Style="{StaticResource SectionHeaderStyle}" Margin="2,0,0,-6"/>
+                    <Border Style="{StaticResource SettingsCardStyle}">
+                      <Grid x:Name="AccountRow" ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                          <TextBlock x:Name="AccountUserText" Style="{StaticResource SettingsLabelStyle}"/>
+                          <TextBlock x:Name="AccountServerText" Style="{StaticResource SettingsRowHintStyle}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Sign out" Style="{StaticResource TextButtonStyle}" VerticalAlignment="Center" Click="SignOut_Click"/>
+                      </Grid>
+                    </Border>
+                    <TextBlock Text="ABOUT" Style="{StaticResource SectionHeaderStyle}" Margin="2,4,0,-6"/>
+                    <Border Style="{StaticResource SettingsCardStyle}">
+                      <StackPanel Spacing="16">
+                        <Grid x:Name="VersionRow" ColumnSpacing="16">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="AboutVersionText" Style="{StaticResource SettingsLabelStyle}"/>
+                            <TextBlock x:Name="UpdateStatusText" Style="{StaticResource SettingsRowHintStyle}"/>
+                          </StackPanel>
+                          <Button x:Name="CheckUpdatesButton" Grid.Column="1" Style="{StaticResource TextButtonStyle}" Content="Check for updates" VerticalAlignment="Center"
+                                  Click="CheckUpdates_Click"/>
+                        </Grid>
+                        <Grid x:Name="AutoUpdateRow" ColumnSpacing="16">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Text="Check for updates when signing in" Style="{StaticResource SettingsLabelStyle}" FontWeight="Normal" VerticalAlignment="Center"/>
+                          <CheckBox x:Name="AutoUpdateCheck" Grid.Column="1" Style="{StaticResource SwitchCheckBoxStyle}"
+                                    AutomationProperties.Name="Check for updates when signing in" Click="PreferenceCheck_Click"/>
+                        </Grid>
+                        <StackPanel Spacing="8">
+                          <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="GitHub page" Style="{StaticResource TextButtonStyle}" Click="OpenGitHub_Click"/>
+                            <Button Content="Report a problem" Style="{StaticResource TextButtonStyle}" Click="ReportProblem_Click"/>
+                          </StackPanel>
+                          <!-- Android: send playback.log (e.g. after something went wrong in the car). -->
+                          <Button x:Name="ShareLogButton" Content="Share playback log" Style="{StaticResource TextButtonStyle}" Click="ShareLog_Click" Visibility="Collapsed"/>
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </StackPanel>
+              </ScrollViewer>
+            </Grid>
 
             <!-- Home -->
             <ScrollViewer x:Name="HomePage" controls:WheelScroll.Enabled="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
