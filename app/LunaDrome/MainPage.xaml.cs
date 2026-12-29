@@ -185,6 +185,7 @@ public sealed partial class MainPage : Page
         ApplyAppearance();
         PageRoot.SizeChanged += PageRoot_SizeChangedForBackdrop;
         ConnectDesktopBack();
+        ConnectHomeHeroSwipe();
         InitSearch();
         InitJam();
         _client.StreamQuality = _prefs.StreamQuality;
@@ -323,7 +324,7 @@ public sealed partial class MainPage : Page
         HideAllPages();
         RefreshSettingsPage();
         ShowPage(SettingsPage, () => SettingsButton_Click(this, new RoutedEventArgs()));
-        SettingsPage.ChangeView(null, 0, null, true);
+        OpenSettingsSection(IsCompact ? null : _settingsSection ?? "appearance", record: false);
     }
 
     private void RefreshSettingsPage()
@@ -350,7 +351,6 @@ public sealed partial class MainPage : Page
         DiscordAlbumArtCheck.IsEnabled = _prefs.DiscordPresence;
         DiscordLinksCheck.IsChecked = _prefs.DiscordLinks;
         DiscordLinksCheck.IsEnabled = _prefs.DiscordPresence;
-        DiscordPresenceSetting.Visibility = OperatingSystem.IsAndroid() ? Visibility.Collapsed : Visibility.Visible;
         CassettePlayerCheck.IsChecked = _prefs.CassettePlayer;
         CassettePlayerSetting.Visibility = OperatingSystem.IsAndroid() || OperatingSystem.IsIOS() ? Visibility.Visible : Visibility.Collapsed;
         RefreshSpotiDromeSettings();
@@ -368,45 +368,7 @@ public sealed partial class MainPage : Page
     private void BuildSettingsChoices()
     {
         BuildDownloadQualityChoices();
-        ThemeOptions.Children.Clear();
-        // Dark themes first, then light; at most 3 per row on a phone and 6 on a window so they wrap.
-        var perRow = IsCompact ? 3 : 6;
-        var rows = new Dictionary<bool, StackPanel>();
-        StackPanel RowFor(bool light)
-        {
-            if (!rows.TryGetValue(light, out var row) || row.Children.Count >= perRow)
-            {
-                row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                rows[light] = row;
-                ThemeOptions.Children.Add(row);
-            }
-            return row;
-        }
-        foreach (var theme in Themes.ThemeNames.OrderBy(Themes.IsLight))
-            RowFor(Themes.IsLight(theme)).Children.Add(ChoiceButton(ThemeChip(theme, _prefs.Theme == theme, Themes.ThemeBackground(theme)),
-                theme, () =>
-                {
-                    _prefs.Theme = theme;
-                    if (theme == "Lunar")
-                    {
-                        _prefs.BackgroundStyle = "Stars";
-                        _prefs.BackgroundStrength = Math.Max(_prefs.BackgroundStrength, 40);
-                    }
-                    ThemeColorPicker.Visibility = Visibility.Collapsed;
-                }));
-
-        // "Custom": a theme worked out from one background color, picked on the wheel.
-        var customTheme = _prefs.Theme.StartsWith('#');
-        var customRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        customRow.Children.Add(ChoiceButton(ThemeChip("Custom…", customTheme,
-            Themes.TryAccentColor(_prefs.CustomTheme, out var customBase) ? customBase : null), "Custom theme", () =>
-            {
-                if (!Themes.TryAccentColor(_prefs.CustomTheme, out _))
-                    _prefs.CustomTheme = Themes.ToHex(Themes.ThemeBackground(_prefs.Theme));
-                _prefs.Theme = _prefs.CustomTheme;
-                ShowThemeColorPicker();
-            }));
-        ThemeOptions.Children.Add(customRow);
+        BuildThemeCards();
 
         // Streaming quality chips (#28), same look as the theme chips.
         QualityOptions.Children.Clear();
@@ -507,31 +469,6 @@ public sealed partial class MainPage : Page
         }));
 
         BuildBackgroundChoices();
-    }
-
-    // A theme chip: a dot in the theme's background color, then its name.
-    private static Border ThemeChip(string name, bool selected, Windows.UI.Color? swatch)
-    {
-        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        content.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse
-        {
-            Width = 12,
-            Height = 12,
-            VerticalAlignment = VerticalAlignment.Center,
-            Stroke = (Brush)Application.Current.Resources["BorderBrush2"],
-            StrokeThickness = 1,
-            Fill = swatch is { } color ? new SolidColorBrush(color) : RainbowBrush(),
-        });
-        content.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
-        return new Border
-        {
-            Padding = new Thickness(12, 7, 14, 7),
-            CornerRadius = new CornerRadius(6),
-            BorderThickness = new Thickness(selected ? 2 : 1),
-            BorderBrush = (Brush)Application.Current.Resources[selected ? "AccentBrush" : "BorderBrush2"],
-            Background = (Brush)Application.Current.Resources["RaisedBrush"],
-            Child = content,
-        };
     }
 
     private Microsoft.UI.Xaml.Shapes.Ellipse? _customAccentSwatch;
@@ -3041,6 +2978,7 @@ public sealed partial class MainPage : Page
     private void UpdateShuffleIcon()
     {
         ShuffleIconPath.Stroke = (Brush)Application.Current.Resources[_isShuffled ? "AccentBrush" : "TextSecondaryBrush"];
+        _osMediaControls?.SetShuffled(_isShuffled);
         SyncCompactPlayer();
     }
 
@@ -3192,6 +3130,7 @@ public sealed partial class MainPage : Page
         if (_osMediaControls != null)
         {
             _osMediaControls.CommandReceived += command => DispatcherQueue.TryEnqueue(() => HandleMediaCommand(command));
+            _osMediaControls.SetShuffled(_isShuffled);
 #if ANDROID
             ConnectAndroidAuto();
 #endif
@@ -3214,6 +3153,9 @@ public sealed partial class MainPage : Page
             case MediaCommand.Stop: Stop(); break;
             case MediaCommand.Next: PlayNext(); break;
             case MediaCommand.Previous: PlayPrevious(); break;
+            case MediaCommand.ToggleShuffle:    // the shuffle switch on Android Auto's player
+                ShuffleButton_Click(this, new RoutedEventArgs());
+                break;
             case MediaCommand.ToggleFavorite:   // the heart on Android Auto's player (#42)
                 if (_current?.Song is { } song)
                     _ = ToggleNowPlayingFavoriteAsync(song);

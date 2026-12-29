@@ -19,7 +19,7 @@ namespace LunaDrome.Services;
 public sealed class AndroidMediaControls : IMediaControls
 {
     private const string ChannelId = "playback";
-    private const string SongMixAction = "lunadrome.SONG_MIX";
+    private const string ShuffleAction = "lunadrome.SHUFFLE";
     private const string FavoriteAction = "lunadrome.FAVORITE";
     internal const int NotificationId = 1;
 
@@ -30,7 +30,7 @@ public sealed class AndroidMediaControls : IMediaControls
     private Song? _song;
     private Bitmap? _art;
     private bool? _playing;
-    private bool _canPrevious, _canNext;
+    private bool _canPrevious, _canNext, _shuffled;
     private TimeSpan _position, _duration;
     private DateTime _positionReportedAt;
 
@@ -122,6 +122,15 @@ public sealed class AndroidMediaControls : IMediaControls
         PublishState();
     }
 
+    public void SetShuffled(bool shuffled)
+    {
+        if (_shuffled == shuffled)
+            return;
+        _shuffled = shuffled;
+        Session.SetShuffleMode(shuffled ? PlaybackStateCompat.ShuffleModeAll : PlaybackStateCompat.ShuffleModeNone);
+        PublishState();
+    }
+
     private void PublishMetadata()
     {
         if (_song == null)
@@ -145,7 +154,8 @@ public sealed class AndroidMediaControls : IMediaControls
     {
         long actions = PlaybackStateCompat.ActionPlay | PlaybackStateCompat.ActionPause | PlaybackStateCompat.ActionPlayPause
             | PlaybackStateCompat.ActionStop | PlaybackStateCompat.ActionSeekTo
-            | PlaybackStateCompat.ActionPlayFromMediaId | PlaybackStateCompat.ActionPlayFromSearch;
+            | PlaybackStateCompat.ActionPlayFromMediaId | PlaybackStateCompat.ActionPlayFromSearch
+            | PlaybackStateCompat.ActionSetShuffleMode;
         if (_canPrevious)
             actions |= PlaybackStateCompat.ActionSkipToPrevious;
         if (_canNext)
@@ -160,11 +170,15 @@ public sealed class AndroidMediaControls : IMediaControls
         _positionReportedAt = DateTime.UtcNow;
         Session.SetPlaybackState(new PlaybackStateCompat.Builder()
             .SetActions(actions)!
-            // A heart (#42) and a Song mix button on Android Auto's player screen.
+            // A heart (#42) and a shuffle switch on Android Auto's player screen. Shuffle only
+            // mixes up what's left of the album/playlist that's playing (the whole library is
+            // the Song mix tile in the browse tree).
             .AddCustomAction(new PlaybackStateCompat.CustomAction.Builder(FavoriteAction,
                 _song?.IsFavorited == true ? "Remove from favorites" : "Add to favorites",
                 _song?.IsFavorited == true ? Resource.Drawable.lunadrome_heart_filled : Resource.Drawable.lunadrome_heart).Build())!
-            .AddCustomAction(new PlaybackStateCompat.CustomAction.Builder(SongMixAction, "Song mix", Resource.Drawable.lunadrome_shuffle).Build())!
+            .AddCustomAction(new PlaybackStateCompat.CustomAction.Builder(ShuffleAction,
+                _shuffled ? "Shuffle off" : "Shuffle on",
+                _shuffled ? Resource.Drawable.lunadrome_shuffle_on : Resource.Drawable.lunadrome_shuffle).Build())!
             .SetState(state, (long)_position.TotalMilliseconds, _playing == true ? 1f : 0f)!
             .Build());
     }
@@ -310,10 +324,17 @@ public sealed class AndroidMediaControls : IMediaControls
 
         public override void OnCustomAction(string? action, Bundle? extras)
         {
-            if (action == SongMixAction)
-                OnPlayFromMediaId(AutoLibrary.SongMixId, extras);
+            if (action == ShuffleAction)
+                Command(MediaCommand.ToggleShuffle, AutoPlayer.ToggleShuffle);
             else if (action == FavoriteAction)
                 Command(MediaCommand.ToggleFavorite, AutoPlayer.ToggleFavorite);
+        }
+
+        // "Shuffle on/off" from the Assistant or another controller: the same switch.
+        public override void OnSetShuffleMode(int shuffleMode)
+        {
+            if ((shuffleMode != PlaybackStateCompat.ShuffleModeNone) != _owner._shuffled)
+                Command(MediaCommand.ToggleShuffle, AutoPlayer.ToggleShuffle);
         }
 
         public override void OnPlayFromSearch(string? query, Bundle? extras)

@@ -2,7 +2,7 @@ using LunaDrome.Core.Models;
 
 namespace LunaDrome.Services;
 
-public enum MediaCommand { Play, Pause, PlayPause, Stop, Next, Previous, ToggleFavorite }
+public enum MediaCommand { Play, Pause, PlayPause, Stop, Next, Previous, ToggleFavorite, ToggleShuffle }
 
 /// <summary>
 /// The OS media integration: Windows' media flyout (SystemMediaTransportControls, which also
@@ -22,6 +22,9 @@ public interface IMediaControls : IDisposable
     void SetCanGoPreviousNext(bool canGoPrevious, bool canGoNext);
 
     void SetPosition(TimeSpan position, TimeSpan duration);
+
+    /// <summary>Shuffle switched on/off (Android Auto shows it on its shuffle button).</summary>
+    void SetShuffled(bool shuffled) { }
 }
 
 public static class MediaControls
